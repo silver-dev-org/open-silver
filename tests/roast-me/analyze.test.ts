@@ -1,6 +1,7 @@
 import { POST } from "@/app/roast-me/api/analyze/route";
 import { GatewayInternalServerError } from "@ai-sdk/gateway";
-import { streamObject } from "ai";
+import { streamText } from "ai";
+import { convertArrayToReadableStream, MockLanguageModelV4 } from "ai/test";
 import type { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,18 +10,54 @@ vi.mock("@/lib/posthog-server", () => ({
 }));
 vi.mock("ai", async (importOriginal) => ({
   ...(await importOriginal<typeof import("ai")>()),
-  streamObject: vi.fn(),
+  streamText: vi.fn(),
 }));
 
 async function streamFailsWith(error: unknown) {
-  vi.mocked(streamObject).mockReturnValueOnce({
-    toTextStreamResponse: () => new Response(),
+  vi.mocked(streamText).mockReturnValueOnce({
+    stream: new ReadableStream(),
   } as never);
   await POST({
     json: async () => ({ snapshot: "img", isUnhinged: false }),
   } as NextRequest);
-  const { onError } = vi.mocked(streamObject).mock.calls[0][0];
+  const { onError } = vi.mocked(streamText).mock.calls[0][0];
   onError?.({ error });
+}
+
+const analysis = {
+  score: "pass",
+  flags: { green: ["dual monitors"], yellow: [], red: [] },
+  actionPlanSteps: ["raise the camera"],
+};
+
+async function analyzeWith(text: string) {
+  const { streamText: realStreamText } =
+    await vi.importActual<typeof import("ai")>("ai");
+  const model = new MockLanguageModelV4({
+    doStream: {
+      stream: convertArrayToReadableStream([
+        { type: "text-start", id: "0" },
+        { type: "text-delta", id: "0", delta: text.slice(0, 20) },
+        { type: "text-delta", id: "0", delta: text.slice(20) },
+        { type: "text-end", id: "0" },
+        {
+          type: "finish",
+          finishReason: { unified: "stop", raw: "stop" },
+          usage: {
+            inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+            outputTokens: { total: 1, text: 1, reasoning: 0 },
+          },
+        },
+      ]),
+    },
+  });
+  vi.mocked(streamText).mockImplementationOnce((options) =>
+    realStreamText({ ...options, model } as never),
+  );
+  const res = await POST({
+    json: async () => ({ snapshot: "data:image/jpeg;base64,aW1n", isUnhinged: false }),
+  } as NextRequest);
+  return { model, body: await res.text() };
 }
 
 describe("/roast-me/api/analyze", () => {
@@ -28,6 +65,27 @@ describe("/roast-me/api/analyze", () => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "info").mockImplementation(() => {});
+  });
+
+  it("streams the analysis JSON as text for useObject", async () => {
+    const { model, body } = await analyzeWith(JSON.stringify(analysis));
+
+    expect(JSON.parse(body)).toEqual(analysis);
+    const [system, user] = model.doStreamCalls[0].prompt;
+    expect(system.role).toBe("system");
+    expect(user).toMatchObject({
+      role: "user",
+      content: [{ type: "file", mediaType: "image/jpeg" }],
+    });
+    expect(console.info).toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("logs an analysis that does not match the schema as an error", async () => {
+    await analyzeWith(JSON.stringify({ score: "maybe" }));
+
+    expect(console.error).toHaveBeenCalled();
   });
 
   it("logs a spent AI Gateway budget as a warning", async () => {

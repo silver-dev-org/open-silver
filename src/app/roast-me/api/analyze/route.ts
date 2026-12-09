@@ -1,10 +1,10 @@
 import { SYSTEM_PROMPT, SYSTEM_PROMPT_UNHINGED } from "@/roast-me/constants";
 import { setupAnalysisSchema } from "@/roast-me/schemas";
 import { SetupAnalysisRequest } from "@/roast-me/types";
-import { streamObject } from "ai";
+import { createTextStreamResponse, Output, streamText, toTextStream } from "ai";
 import { NextRequest } from "next/server";
 import { getPostHogClient } from "@/lib/posthog-server";
-import { createRouteLog, describeError } from "@/lib/route-log";
+import { createRouteLog } from "@/lib/route-log";
 
 export const maxDuration = 30;
 
@@ -22,9 +22,9 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  const result = streamObject({
+  const result = streamText({
     model: "openai/gpt-5.4-nano",
-    schema: setupAnalysisSchema,
+    output: Output.object({ schema: setupAnalysisSchema }),
     providerOptions: {
       openai: {
         reasoningEffort: "low",
@@ -32,16 +32,23 @@ export async function POST(req: NextRequest) {
         strictJsonSchema: true,
       },
     },
-    system: isUnhinged ? SYSTEM_PROMPT_UNHINGED : SYSTEM_PROMPT,
-    messages: [{ role: "user", content: [{ type: "image", image: snapshot }] }],
-    onFinish: ({ usage, error }) =>
-      error
-        ? log.error("invalid_object", { usage, error: describeError(error) })
-        : log.info("analyzed", { usage }),
+    instructions: isUnhinged ? SYSTEM_PROMPT_UNHINGED : SYSTEM_PROMPT,
+    messages: [
+      {
+        role: "user",
+        content: [{ type: "file", mediaType: "image", data: snapshot }],
+      },
+    ],
+    onEnd: ({ usage, output }) =>
+      output
+        ? log.info("analyzed", { usage })
+        : log.error("invalid_object", { usage }),
     onError: ({ error }) => {
       if (!log.gatewayUnavailable(error)) log.unexpected(error);
     },
   });
 
-  return result.toTextStreamResponse();
+  return createTextStreamResponse({
+    stream: toTextStream({ stream: result.stream }),
+  });
 }

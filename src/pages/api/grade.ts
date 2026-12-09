@@ -22,7 +22,7 @@ import {
 } from "@/resume-checker/prompts/grade";
 import { createRouteLog, describeError } from "@/lib/route-log";
 import { GatewayError } from "@ai-sdk/gateway";
-import { generateObject, NoObjectGeneratedError } from "ai";
+import { generateText, NoObjectGeneratedError, Output } from "ai";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 function isMultipartFormData(req: NextApiRequest) {
@@ -112,12 +112,12 @@ export default async function handler(
     }
 
     log.phase("model");
-    const completion = await generateObject({
+    const { output, finishReason, usage, finalStep } = await generateText({
       model: "google/gemini-2.5-flash",
       temperature: 0,
-      system: getSysPrompt(author),
+      instructions: getSysPrompt(author),
       messages: messages(pdfBuffer),
-      schema: ResponseSchema,
+      output: Output.object({ schema: ResponseSchema }),
       abortSignal: gradingSignal,
       // A degenerate generation used to run until the 60s deadline; capping
       // tokens makes it fail fast instead of holding the request.
@@ -127,17 +127,13 @@ export default async function handler(
       },
     });
 
-    if (!completion) {
-      throw new Error("GradingError");
-    }
-
     log.info("graded", {
-      finishReason: completion.finishReason,
-      usage: completion.usage,
-      gateway: completion.providerMetadata?.gateway,
+      finishReason,
+      usage,
+      gateway: finalStep.providerMetadata?.gateway,
     });
 
-    const sanitized = sanitizeCompletion(completion);
+    const sanitized = sanitizeCompletion(output);
 
     res.status(200).json(sanitized);
   } catch (e) {

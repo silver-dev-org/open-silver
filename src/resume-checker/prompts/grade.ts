@@ -1,5 +1,5 @@
 import { TYPST_TEMPLATE_URL } from "@/resume-checker/utils";
-import { GenerateObjectResult, ModelMessage } from "ai";
+import { ModelMessage } from "ai";
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
@@ -212,10 +212,8 @@ function removeGmailFlag(data: ResponseData) {
   }
 }
 
-export function sanitizeCompletion(
-  completion: GenerateObjectResult<ResponseData>,
-): ResponseData {
-  const data = { ...completion.object };
+export function sanitizeCompletion(output: ResponseData): ResponseData {
+  const data = { ...output };
 
   removeGmailFlag(data);
 
