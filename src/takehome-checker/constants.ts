@@ -71,7 +71,6 @@ export const loadingMessageInterval = 1000 * 3;
 export const cookieName = "takeHomeCheckerinstallationId";
 
 export const hostingUrlPattern = /https?:\/\/[\w.-]+\.(vercel\.app|netlify\.app|up\.railway\.app|onrender\.com|fly\.dev|herokuapp\.com|pages\.dev|github\.io|streamlit\.app|hf\.space|web\.app|firebaseapp\.com|amplifyapp\.com|azurewebsites\.net|azurestaticapps\.net|run\.app|koyeb\.app|deno\.dev|surge\.sh)\b/i;
-export const aiGatewayUrl = "https://ai-gateway.vercel.sh";
 export const reviewModel = "anthropic/claude-haiku-5.5";
 export const verifyModel = "anthropic/claude-sonnet-5.5";
 export const bugReviewFiles = 6;

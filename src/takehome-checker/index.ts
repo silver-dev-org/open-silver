@@ -1,6 +1,5 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { generateText, jsonSchema, NoObjectGeneratedError, NoOutputGeneratedError, Output } from "ai";
 import {
-  aiGatewayUrl,
   bugPrompt,
   bugReviewFiles,
   codeCharacterLimit,
@@ -247,15 +246,21 @@ async function verifyClaims(claims: Claim[], documentation: string, assignment?:
 }
 
 async function ask<T>({ model, system, content, schema }: { model: string; system: string; content: string; schema: Record<string, unknown> }): Promise<T | undefined> {
-  const response = await new Anthropic({ apiKey: process.env.AI_GATEWAY_API_KEY, baseURL: aiGatewayUrl }).messages.create({
-    model,
-    max_tokens: 4000,
-    system,
-    output_config: { effort: model === verifyModel ? "medium" : "low", format: { type: "json_schema", schema } },
-    messages: [{ role: "user", content }],
-  });
-  const text = response.stop_reason === "refusal" ? undefined : response.content.find((block) => block.type === "text")?.text;
-  return text ? (JSON.parse(text) as T) : undefined;
+  try {
+    const { output } = await generateText({
+      model,
+      instructions: system,
+      prompt: content,
+      maxOutputTokens: 4000,
+      output: Output.object({ schema: jsonSchema<T>(schema) }),
+      providerOptions: { anthropic: { effort: model === verifyModel ? "medium" : "low" } },
+    });
+    return output;
+  } catch (error) {
+    if (NoOutputGeneratedError.isInstance(error)) return undefined;
+    if (NoObjectGeneratedError.isInstance(error) && (error.finishReason === "content-filter" || !error.text)) return undefined;
+    throw error;
+  }
 }
 
 function objectSchema(properties: Record<string, object>) {

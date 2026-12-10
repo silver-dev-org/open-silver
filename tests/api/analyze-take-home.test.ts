@@ -1,7 +1,7 @@
 import handler from "@/pages/api/analyze-take-home";
 import { getFileContent, getOctokit, getRepoFilePaths } from "@/lib/github";
 import { analyzeTakeHome } from "@/takehome-checker";
-import { APIError } from "@anthropic-ai/sdk";
+import { GatewayInternalServerError } from "@ai-sdk/gateway";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -106,12 +106,7 @@ describe("/api/analyze-take-home", () => {
 
   it("logs a spent gateway budget as a warning", async () => {
     vi.mocked(analyzeTakeHome).mockRejectedValue(
-      APIError.generate(
-        402,
-        { error: { message: "budget" } },
-        "budget",
-        new Headers(),
-      ),
+      new GatewayInternalServerError({ message: "budget", statusCode: 402 }),
     );
 
     const res = await call();
