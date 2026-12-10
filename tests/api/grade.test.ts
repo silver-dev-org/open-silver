@@ -5,7 +5,8 @@ import {
   GatewayRateLimitError,
 } from "@ai-sdk/gateway";
 import { exampleResponses, getSysPrompt } from "@/resume-checker/prompts/grade";
-import { generateObject, NoObjectGeneratedError } from "ai";
+import { generateText, NoObjectGeneratedError } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
 import type { NextApiRequest, NextApiResponse } from "next";
 import type { IncomingHttpHeaders } from "node:http";
 import { Readable } from "node:stream";
@@ -15,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("pdf-parse", () => ({ default: vi.fn() }));
 vi.mock("ai", async (importOriginal) => ({
   ...(await importOriginal<typeof import("ai")>()),
-  generateObject: vi.fn(),
+  generateText: vi.fn(),
 }));
 
 const MULTIPART = { "content-type": "multipart/form-data; boundary=abc" };
@@ -62,6 +63,30 @@ async function call(req: NextApiRequest) {
   return res as unknown as { status: number; body: unknown };
 }
 
+async function gradeWithModelText(text: string) {
+  vi.mocked(pdf).mockResolvedValueOnce({ text: "cv" } as never);
+  const { generateText: realGenerateText } =
+    await vi.importActual<typeof import("ai")>("ai");
+  const model = new MockLanguageModelV4({
+    doGenerate: {
+      content: [{ type: "text", text }],
+      finishReason: { unified: "stop", raw: "stop" },
+      usage: {
+        inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+        outputTokens: { total: 1, text: 1, reasoning: 0 },
+      },
+      warnings: [],
+    },
+  });
+  vi.mocked(generateText).mockImplementationOnce((options) =>
+    realGenerateText({ ...options, model } as never),
+  );
+  const res = await call(
+    request({ method: "POST", headers: MULTIPART, body: "pdf-bytes" }),
+  );
+  return { model, res };
+}
+
 describe("/api/grade", () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -80,13 +105,14 @@ describe("/api/grade", () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual(exampleResponses.get("public/a_resume.pdf"));
     expect(pdf).not.toHaveBeenCalled();
-    expect(generateObject).not.toHaveBeenCalled();
+    expect(generateText).not.toHaveBeenCalled();
   });
 
   it("grades an uploaded resume", async () => {
     vi.mocked(pdf).mockResolvedValueOnce({ text: "cv" } as never);
-    vi.mocked(generateObject).mockResolvedValueOnce({
-      object: { grade: "B", red_flags: ["flag"], yellow_flags: [] },
+    vi.mocked(generateText).mockResolvedValueOnce({
+      output: { grade: "B", red_flags: ["flag"], yellow_flags: [] },
+      finalStep: {},
     } as never);
 
     const res = await call(
@@ -102,12 +128,38 @@ describe("/api/grade", () => {
     expect(vi.mocked(pdf).mock.calls[0][0]).toEqual(Buffer.from("pdf-bytes"));
   });
 
+  it("parses the grade from a real AI SDK call with the PDF attached", async () => {
+    const { model, res } = await gradeWithModelText(
+      '{"grade":"A","red_flags":[],"yellow_flags":["flag"]}',
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      grade: "A",
+      red_flags: [],
+      yellow_flags: ["flag"],
+    });
+    const { prompt, responseFormat } = model.doGenerateCalls[0];
+    expect(prompt[0].role).toBe("system");
+    expect(JSON.stringify(prompt.at(-1))).toContain("application/pdf");
+    expect(responseFormat).toMatchObject({ type: "json" });
+  });
+
+  it("answers 500 when a real AI SDK call returns a grade off the schema", async () => {
+    const { res } = await gradeWithModelText('{"grade":"Z"}');
+
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ error: "GradingError" });
+    const [line] = vi.mocked(console.error).mock.calls[0];
+    expect(JSON.parse(line)).toMatchObject({ outcome: "no_object_generated" });
+  });
+
   it("logs where the time went and how the gateway routed a graded request", async () => {
     vi.mocked(pdf).mockResolvedValueOnce({ text: "cv" } as never);
-    vi.mocked(generateObject).mockResolvedValueOnce({
-      object: { grade: "B", red_flags: [], yellow_flags: [] },
+    vi.mocked(generateText).mockResolvedValueOnce({
+      output: { grade: "B", red_flags: [], yellow_flags: [] },
       finishReason: "stop",
-      providerMetadata: { gateway: { generationId: "gen_1" } },
+      finalStep: { providerMetadata: { gateway: { generationId: "gen_1" } } },
     } as never);
 
     await call(
@@ -133,15 +185,16 @@ describe("/api/grade", () => {
   /* An unbounded generation used to hold the request until the 60s deadline. */
   it("bounds the model's output and thinking tokens", async () => {
     vi.mocked(pdf).mockResolvedValueOnce({ text: "cv" } as never);
-    vi.mocked(generateObject).mockResolvedValueOnce({
-      object: { grade: "B", red_flags: [], yellow_flags: [] },
+    vi.mocked(generateText).mockResolvedValueOnce({
+      output: { grade: "B", red_flags: [], yellow_flags: [] },
+      finalStep: {},
     } as never);
 
     await call(
       request({ method: "POST", headers: MULTIPART, body: "pdf-bytes" }),
     );
 
-    const [options] = vi.mocked(generateObject).mock.calls[0];
+    const [options] = vi.mocked(generateText).mock.calls[0];
     expect(options.maxOutputTokens).toBe(8_192);
     expect(options.providerOptions).toEqual({
       google: { thinkingConfig: { thinkingBudget: 4_096 } },
@@ -150,7 +203,7 @@ describe("/api/grade", () => {
 
   it("answers 500 and logs usage when the model returns no object", async () => {
     vi.mocked(pdf).mockResolvedValueOnce({ text: "cv" } as never);
-    vi.mocked(generateObject).mockRejectedValueOnce(
+    vi.mocked(generateText).mockRejectedValueOnce(
       new NoObjectGeneratedError({
         response: {} as never,
         usage: {
@@ -258,8 +311,9 @@ describe("/api/grade", () => {
         details: "FormatError: Command token too long: 128",
       }),
     );
-    vi.mocked(generateObject).mockResolvedValueOnce({
-      object: { grade: "B", red_flags: [], yellow_flags: [] },
+    vi.mocked(generateText).mockResolvedValueOnce({
+      output: { grade: "B", red_flags: [], yellow_flags: [] },
+      finalStep: {},
     } as never);
 
     const res = await call(
@@ -268,7 +322,7 @@ describe("/api/grade", () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ grade: "B", red_flags: [], yellow_flags: [] });
-    expect(vi.mocked(generateObject).mock.calls[0][0].system).toBe(
+    expect(vi.mocked(generateText).mock.calls[0][0].instructions).toBe(
       getSysPrompt(undefined),
     );
   });
@@ -276,7 +330,7 @@ describe("/api/grade", () => {
   /* The candidate-portal cron stores a placeholder grade on this exact code. */
   it("answers 400 when the model also rejects a PDF pdf.js cannot parse", async () => {
     vi.mocked(pdf).mockRejectedValueOnce(new Error("Invalid PDF structure"));
-    vi.mocked(generateObject).mockRejectedValueOnce(
+    vi.mocked(generateText).mockRejectedValueOnce(
       new GatewayInvalidRequestError({
         message: "The document has no pages.",
       }),
@@ -292,7 +346,7 @@ describe("/api/grade", () => {
 
   it("keeps a gateway 400 on a PDF that parsed as a grading error", async () => {
     vi.mocked(pdf).mockResolvedValueOnce({ text: "cv" } as never);
-    vi.mocked(generateObject).mockRejectedValueOnce(
+    vi.mocked(generateText).mockRejectedValueOnce(
       new GatewayInvalidRequestError({ message: "Invalid schema" }),
     );
 
@@ -307,7 +361,7 @@ describe("/api/grade", () => {
   /* The client renders this straight into a badge, so it must stay a code. */
   it("hides the underlying message when grading fails", async () => {
     vi.mocked(pdf).mockResolvedValueOnce({ text: "cv" } as never);
-    vi.mocked(generateObject).mockRejectedValueOnce(
+    vi.mocked(generateText).mockRejectedValueOnce(
       new Error("A positive credit balance is required"),
     );
 
@@ -322,7 +376,7 @@ describe("/api/grade", () => {
   /* The SDK does not retry gateway 5xx, so an outage reaches the route as-is. */
   it("answers 503 when the AI gateway is down", async () => {
     vi.mocked(pdf).mockResolvedValueOnce({ text: "cv" } as never);
-    vi.mocked(generateObject).mockRejectedValueOnce(
+    vi.mocked(generateText).mockRejectedValueOnce(
       new GatewayInternalServerError({ statusCode: 503 }),
     );
 
@@ -337,7 +391,7 @@ describe("/api/grade", () => {
   /* Vercel answers 402 once the team's AI Gateway budget is spent. */
   it("answers 503 and logs a warning when the AI gateway budget is exceeded", async () => {
     vi.mocked(pdf).mockResolvedValueOnce({ text: "cv" } as never);
-    vi.mocked(generateObject).mockRejectedValueOnce(
+    vi.mocked(generateText).mockRejectedValueOnce(
       new GatewayInternalServerError({
         message:
           "Team budget exceeded. Current spend: $100.62, limit: $100.00.",
@@ -357,7 +411,7 @@ describe("/api/grade", () => {
 
   it("answers 503 when the AI gateway rate limits us", async () => {
     vi.mocked(pdf).mockResolvedValueOnce({ text: "cv" } as never);
-    vi.mocked(generateObject).mockRejectedValueOnce(
+    vi.mocked(generateText).mockRejectedValueOnce(
       new GatewayRateLimitError(),
     );
 
@@ -371,7 +425,7 @@ describe("/api/grade", () => {
 
   it("keeps any other gateway 4xx as a grading error", async () => {
     vi.mocked(pdf).mockResolvedValueOnce({ text: "cv" } as never);
-    vi.mocked(generateObject).mockRejectedValueOnce(
+    vi.mocked(generateText).mockRejectedValueOnce(
       new GatewayInternalServerError({ statusCode: 400 }),
     );
 
@@ -386,7 +440,7 @@ describe("/api/grade", () => {
   it("answers 504 and logs a warning when grading outlives its deadline", async () => {
     vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(AbortSignal.abort());
     vi.mocked(pdf).mockResolvedValueOnce({ text: "cv" } as never);
-    vi.mocked(generateObject).mockRejectedValueOnce(
+    vi.mocked(generateText).mockRejectedValueOnce(
       new DOMException("The operation was aborted", "TimeoutError"),
     );
 
@@ -405,13 +459,13 @@ describe("/api/grade", () => {
       },
     );
     expect(
-      vi.mocked(generateObject).mock.calls[0][0].abortSignal?.aborted,
+      vi.mocked(generateText).mock.calls[0][0].abortSignal?.aborted,
     ).toBe(true);
   });
 
   it("answers 500 to a thrown non-Error", async () => {
     vi.mocked(pdf).mockResolvedValueOnce({ text: "cv" } as never);
-    vi.mocked(generateObject).mockRejectedValueOnce("boom");
+    vi.mocked(generateText).mockRejectedValueOnce("boom");
 
     const res = await call(
       request({ method: "POST", headers: MULTIPART, body: "pdf-bytes" }),

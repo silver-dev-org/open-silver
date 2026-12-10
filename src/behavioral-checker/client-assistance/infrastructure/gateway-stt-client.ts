@@ -4,7 +4,7 @@ import {
   TRANSCRIPTION_MODEL,
 } from "@/behavioral-checker/constants";
 import { gateway } from "@ai-sdk/gateway";
-import { experimental_transcribe as transcribe } from "ai";
+import { transcribe } from "ai";
 import { promises as fs } from "fs";
 import os from "os";
 import path from "path";

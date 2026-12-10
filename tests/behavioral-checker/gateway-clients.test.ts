@@ -8,7 +8,7 @@ import {
   TRANSCRIPTION_MODEL,
 } from "@/behavioral-checker/constants";
 import {
-  experimental_transcribe,
+  transcribe,
   generateText,
   NoObjectGeneratedError,
   type FinishReason,
@@ -22,7 +22,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("ai", async (importOriginal) => ({
   ...(await importOriginal<typeof import("ai")>()),
   generateText: vi.fn(),
-  experimental_transcribe: vi.fn(),
+  transcribe: vi.fn(),
 }));
 
 afterEach(() => vi.resetAllMocks());
@@ -39,14 +39,14 @@ describe("GatewaySTTClient", () => {
   it("sends the recording bytes to Whisper through the gateway in English", async () => {
     const audioPath = path.join(os.tmpdir(), `stt-${Date.now()}.webm`);
     await fs.writeFile(audioPath, "webm-bytes");
-    vi.mocked(experimental_transcribe).mockResolvedValueOnce({
+    vi.mocked(transcribe).mockResolvedValueOnce({
       text: "my answer",
     } as never);
 
     const text = await new GatewaySTTClient().transcribeAudio(audioPath);
 
     expect(text).toBe("my answer");
-    const call = vi.mocked(experimental_transcribe).mock.calls[0][0];
+    const call = vi.mocked(transcribe).mock.calls[0][0];
     expect(call.model).toMatchObject({ modelId: TRANSCRIPTION_MODEL });
     expect(Buffer.from(call.audio as Uint8Array).toString()).toBe("webm-bytes");
     expect(call.providerOptions).toEqual({ openai: { language: "en" } });
@@ -58,7 +58,7 @@ describe("GatewaySTTClient", () => {
     await expect(
       new GatewaySTTClient().transcribeAudio("../../etc/passwd"),
     ).rejects.toThrow("Audio file must be inside the upload directory");
-    expect(experimental_transcribe).not.toHaveBeenCalled();
+    expect(transcribe).not.toHaveBeenCalled();
   });
 });
 
