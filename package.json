@@ -16,7 +16,6 @@
     "@ai-sdk/openai": "^4.0.109",
     "@ai-sdk/react": "^4.0.167",
     "@ai-sdk/xai": "^5.0.39",
-    "@anthropic-ai/sdk": "^0.135.0",
     "@hookform/resolvers": "^5.5.7",
     "@next/third-parties": "^15.5.28",
     "@notionhq/client": "^5.28.0",

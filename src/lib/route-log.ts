@@ -1,5 +1,4 @@
 import { GatewayError } from "@ai-sdk/gateway";
-import { APIError } from "@anthropic-ai/sdk";
 
 type Fields = Record<string, unknown>;
 
@@ -30,7 +29,6 @@ export function createPhaseTimer<Phase extends string>() {
 
 export function gatewayStatus(e: unknown) {
   if (GatewayError.isInstance(e)) return e.statusCode;
-  if (e instanceof APIError) return e.status;
   return undefined;
 }
 

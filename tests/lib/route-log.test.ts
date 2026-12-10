@@ -1,6 +1,8 @@
 import { createRouteLog } from "@/lib/route-log";
-import { GatewayInternalServerError } from "@ai-sdk/gateway";
-import { APIError } from "@anthropic-ai/sdk";
+import {
+  GatewayInternalServerError,
+  GatewayInvalidRequestError,
+} from "@ai-sdk/gateway";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const dash0Error =
@@ -84,9 +86,9 @@ describe("createRouteLog", () => {
     });
   });
 
-  it("logs an Anthropic SDK 5xx as an error", () => {
+  it("logs a gateway 5xx as an error", () => {
     const handled = createRouteLog("/api/x").gatewayUnavailable(
-      APIError.generate(503, undefined, "down", new Headers()),
+      new GatewayInternalServerError({ message: "down", statusCode: 503 }),
     );
 
     expect(handled).toBe(true);
@@ -98,9 +100,7 @@ describe("createRouteLog", () => {
 
     expect(log.gatewayUnavailable(new Error("boom"))).toBe(false);
     expect(
-      log.gatewayUnavailable(
-        APIError.generate(400, undefined, "bad", new Headers()),
-      ),
+      log.gatewayUnavailable(new GatewayInvalidRequestError({ message: "bad" })),
     ).toBe(false);
     expect(console.error).not.toHaveBeenCalled();
     expect(console.warn).not.toHaveBeenCalled();
