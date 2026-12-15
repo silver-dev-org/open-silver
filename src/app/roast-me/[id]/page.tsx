@@ -1,5 +1,6 @@
 import { SharedRoastPage } from "@/roast-me/components/shared-roast-page";
 import type { RoastMetadata } from "@/roast-me/types";
+import { roastIdSchema } from "@/roast-me/schemas";
 import { list } from "@vercel/blob";
 import { notFound } from "next/navigation";
 
@@ -8,6 +9,7 @@ type Props = {
 };
 
 async function getMetadata(id: string): Promise<RoastMetadata | null> {
+  if (!roastIdSchema.safeParse(id).success) return null;
   try {
     const { blobs } = await list({ prefix: `roast-me/${id}/metadata.json` });
     if (blobs.length === 0) return null;

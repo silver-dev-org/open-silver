@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_SNAPSHOT_LENGTH } from "./constants";
 
 export const setupAnalysisSchema = z.object({
   score: z.enum(["pass", "fail"]),
@@ -9,3 +10,21 @@ export const setupAnalysisSchema = z.object({
   }),
   actionPlanSteps: z.array(z.string()),
 });
+
+export const snapshotSchema = z
+  .string()
+  .max(MAX_SNAPSHOT_LENGTH)
+  .regex(/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/);
+
+export const analyzeRequestSchema = z.object({
+  snapshot: snapshotSchema,
+  isUnhinged: z.boolean().optional(),
+});
+
+export const shareRequestSchema = z.object({
+  snapshot: snapshotSchema,
+  analysis: setupAnalysisSchema,
+  isUnhinged: z.boolean(),
+});
+
+export const roastIdSchema = z.uuid();

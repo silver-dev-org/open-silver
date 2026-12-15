@@ -18,7 +18,7 @@ async function streamFailsWith(error: unknown) {
     stream: new ReadableStream(),
   } as never);
   await POST({
-    json: async () => ({ snapshot: "img", isUnhinged: false }),
+    json: async () => ({ snapshot: "data:image/jpeg;base64,aW1n", isUnhinged: false }),
   } as NextRequest);
   const { onError } = vi.mocked(streamText).mock.calls[0][0];
   onError?.({ error });
@@ -105,5 +105,27 @@ describe("/roast-me/api/analyze", () => {
 
     expect(console.error).toHaveBeenCalled();
     expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a remote snapshot URL", { snapshot: "https://example.com/a.jpg" }],
+    ["a non-image data URL", { snapshot: "data:text/plain;base64,aW1n" }],
+    ["a missing snapshot", {}],
+  ])("rejects %s with 400 without calling the model", async (_, body) => {
+    const res = await POST({ json: async () => body } as NextRequest);
+
+    expect(res.status).toBe(400);
+    expect(streamText).not.toHaveBeenCalled();
+  });
+
+  it("rejects a body that is not JSON with 400", async () => {
+    const res = await POST({
+      json: async () => {
+        throw new SyntaxError("Unexpected token");
+      },
+    } as unknown as NextRequest);
+
+    expect(res.status).toBe(400);
+    expect(streamText).not.toHaveBeenCalled();
   });
 });

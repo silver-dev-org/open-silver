@@ -1,17 +1,24 @@
 import { put } from "@vercel/blob";
 import { NextRequest, NextResponse } from "next/server";
-import type { ShareRequest, ShareResponse, RoastMetadata } from "@/roast-me/types";
+import type { ShareResponse, RoastMetadata } from "@/roast-me/types";
+import { shareRequestSchema } from "@/roast-me/schemas";
 import { getPostHogClient } from "@/lib/posthog-server";
 import { createRouteLog } from "@/lib/route-log";
 
 export async function POST(req: NextRequest) {
   const log = createRouteLog("/roast-me/api/share");
+  const parsed = shareRequestSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    log.warn("invalid_request");
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
+  const { snapshot, analysis, isUnhinged } = parsed.data;
+
   try {
-    const { snapshot, analysis, isUnhinged }: ShareRequest = await req.json();
 
     const id = crypto.randomUUID();
 
-    const base64Data = snapshot.replace(/^data:image\/\w+;base64,/, "");
+    const base64Data = snapshot.slice(snapshot.indexOf(",") + 1);
     const buffer = Buffer.from(base64Data, "base64");
 
     const snapshotBlob = await put(`roast-me/${id}/snapshot.jpg`, buffer, {

@@ -407,3 +407,4 @@ export const TRANSCRIPT_CLEAR_DELAY_MS = 2000;
 export const REALTIME_TRANSCRIPTION_OPTIONS = {
   openai: { language: "en" },
 } as const;
+export const MAX_SNAPSHOT_LENGTH = 4_000_000;
