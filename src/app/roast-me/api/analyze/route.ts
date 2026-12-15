@@ -1,8 +1,7 @@
 import { SYSTEM_PROMPT, SYSTEM_PROMPT_UNHINGED } from "@/roast-me/constants";
-import { setupAnalysisSchema } from "@/roast-me/schemas";
-import { SetupAnalysisRequest } from "@/roast-me/types";
+import { analyzeRequestSchema, setupAnalysisSchema } from "@/roast-me/schemas";
 import { createTextStreamResponse, Output, streamText, toTextStream } from "ai";
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getPostHogClient } from "@/lib/posthog-server";
 import { createRouteLog } from "@/lib/route-log";
 
@@ -10,7 +9,14 @@ export const maxDuration = 30;
 
 export async function POST(req: NextRequest) {
   const log = createRouteLog("/roast-me/api/analyze");
-  const { snapshot, isUnhinged }: SetupAnalysisRequest = await req.json();
+  const parsed = analyzeRequestSchema.safeParse(
+    await req.json().catch(() => null),
+  );
+  if (!parsed.success) {
+    log.warn("invalid_request");
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
+  const { snapshot, isUnhinged } = parsed.data;
 
   log.set({ mode: isUnhinged ? "unhinged" : "standard" });
   const posthog = getPostHogClient();
