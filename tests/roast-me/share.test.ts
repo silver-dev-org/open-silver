@@ -40,9 +40,15 @@ describe("/roast-me/api/share", () => {
     expect(put).toHaveBeenCalledTimes(2);
   });
 
+  it("stores only the analysis fields of the schema", async () => {
+    await share({ snapshot, analysis: { ...analysis, note: "hi" }, isUnhinged: false });
+
+    const metadata = JSON.parse(vi.mocked(put).mock.calls[1][1] as string);
+    expect(metadata.analysis).toEqual(analysis);
+  });
+
   it.each([
     ["an analysis that does not match the schema", { snapshot, analysis: { score: "maybe" }, isUnhinged: false }],
-    ["extra text fields in the analysis", { snapshot, analysis: { ...analysis, note: "hi" }, isUnhinged: false }],
     ["a remote snapshot URL", { snapshot: "https://example.com/a.jpg", analysis, isUnhinged: false }],
     ["a non-image data URL", { snapshot: "data:text/html;base64,aW1n", analysis, isUnhinged: false }],
     ["an oversized snapshot", { snapshot: `data:image/png;base64,${"A".repeat(5_000_000)}`, analysis, isUnhinged: false }],

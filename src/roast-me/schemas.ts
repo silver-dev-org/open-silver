@@ -23,7 +23,7 @@ export const analyzeRequestSchema = z.object({
 
 export const shareRequestSchema = z.object({
   snapshot: snapshotSchema,
-  analysis: setupAnalysisSchema.strict(),
+  analysis: setupAnalysisSchema,
   isUnhinged: z.boolean(),
 });
 
