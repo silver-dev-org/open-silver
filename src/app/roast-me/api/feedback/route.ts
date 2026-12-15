@@ -63,11 +63,11 @@ export async function POST(req: NextRequest) {
       event: "roast_me_api_feedback_received",
       properties: {
         mode: data.isUnhinged ? "unhinged" : "standard",
-        score: data.analysis?.score,
+        score: data.analysis.score,
         feedback_length: data.description.length,
-        green_flags_count: data.analysis.flags?.green?.length,
-        yellow_flags_count: data.analysis.flags?.yellow?.length,
-        red_flags_count: data.analysis.flags?.red?.length,
+        green_flags_count: data.analysis.flags.green.length,
+        yellow_flags_count: data.analysis.flags.yellow.length,
+        red_flags_count: data.analysis.flags.red.length,
       },
     });
 

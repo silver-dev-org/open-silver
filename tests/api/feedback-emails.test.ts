@@ -3,6 +3,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { NextRequest } from "next/server";
 import formidable from "formidable";
 import { getResend } from "@/lib/resend";
+import { escapeHtml } from "@/lib/utils";
 import { getPostHogClient } from "@/lib/posthog-server";
 import { fetchRemoteResume } from "@/resume-checker/fetch-resume";
 import { FeedbackEmail } from "@/resume-checker/components/feedback-email";
@@ -173,6 +174,40 @@ describe("roast me feedback", () => {
 
   it("rejects an analysis without flags before sending", async () => {
     const res = await submit({ ...valid, analysis: { score: "pass" } });
+    expect(res.status).toBe(400);
+    expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe("escapeHtml", () => {
+  it("escapes the HTML special characters", () => {
+    expect(escapeHtml(`<a href="x" title='y'>&</a>`)).toBe(
+      "&lt;a href=&quot;x&quot; title=&#39;y&#39;&gt;&amp;&lt;/a&gt;",
+    );
+  });
+
+  it("leaves plain text unchanged", () => {
+    expect(escapeHtml("hola, qué tal")).toBe("hola, qué tal");
+  });
+});
+
+describe("roast me feedback snapshot", () => {
+  it("rejects a snapshot over the size cap", async () => {
+    const res = await roastMeFeedback(
+      new NextRequest("http://localhost/roast-me/api/feedback", {
+        method: "POST",
+        body: JSON.stringify({
+          snapshot: `data:image/png;base64,${"A".repeat(4_000_000)}`,
+          isUnhinged: false,
+          description: "ok",
+          analysis: {
+            score: "pass",
+            flags: { green: [], yellow: [], red: [] },
+            actionPlanSteps: [],
+          },
+        }),
+      }),
+    );
     expect(res.status).toBe(400);
     expect(send).not.toHaveBeenCalled();
   });
