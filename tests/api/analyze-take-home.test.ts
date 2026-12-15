@@ -16,6 +16,10 @@ vi.mock("@/lib/github", () => ({
   getFileContent: vi.fn(),
 }));
 vi.mock("@/takehome-checker", () => ({ analyzeTakeHome: vi.fn() }));
+vi.mock("@/lib/github-installations", () => ({
+  installationsCookieName: "installations",
+  verifiedInstallations: () => [1],
+}));
 
 const readme = `# Store\n\n${"A small store with a cart and checkout. ".repeat(6)}`;
 
@@ -38,7 +42,7 @@ function response() {
 
 async function call() {
   const res = response();
-  await handler({} as NextApiRequest, res);
+  await handler({ cookies: {} } as unknown as NextApiRequest, res);
   return res as unknown as { status: number; body: unknown };
 }
 
@@ -192,5 +196,19 @@ describe("/api/analyze-take-home", () => {
     expect(vi.mocked(analyzeTakeHome).mock.calls[0][0].abortSignal).toBe(
       timeout.mock.results[1].value,
     );
+  });
+
+  it("answers 504 when the repository lookup runs past its deadline", async () => {
+    const reason = new DOMException("timed out", "TimeoutError");
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort(reason));
+    vi.mocked(getOctokit).mockResolvedValue({
+      request: async () => {
+        throw reason;
+      },
+    } as unknown as Awaited<ReturnType<typeof getOctokit>>);
+
+    const res = await call();
+
+    expect(res.status).toBe(504);
   });
 });
