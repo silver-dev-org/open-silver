@@ -70,6 +70,11 @@ describe("resume checker feedback", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it("accepts feedback without a description", async () => {
+    const res = await submit({ grade: ["S"] });
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
   it("rejects other methods with 405", async () => {
     const res = await submit({}, "GET");
     expect(res.status).toHaveBeenCalledWith(405);
