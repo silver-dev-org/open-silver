@@ -5,9 +5,11 @@ export function FeedbackEmail({
   red_flags,
   grade,
   description,
-}: FormState & { description: string }) {
+  note,
+}: FormState & { description: string; note?: string }) {
   return (
     <div>
+      {note && <p>{note}</p>}
       <p>Description:</p>
       <p>{description}</p>
       <p>Score: {grade}</p>

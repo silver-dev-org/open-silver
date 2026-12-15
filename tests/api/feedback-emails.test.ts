@@ -4,6 +4,8 @@ import { NextRequest } from "next/server";
 import formidable from "formidable";
 import { getResend } from "@/lib/resend";
 import { getPostHogClient } from "@/lib/posthog-server";
+import { fetchRemoteResume } from "@/resume-checker/fetch-resume";
+import { FeedbackEmail } from "@/resume-checker/components/feedback-email";
 import resumeFeedback from "@/pages/api/feedback";
 import takeHomeFeedback from "@/pages/api/feedback-take-home-checker";
 import { POST as roastMeFeedback } from "@/app/roast-me/api/feedback/route";
@@ -11,6 +13,9 @@ import { POST as roastMeFeedback } from "@/app/roast-me/api/feedback/route";
 vi.mock("formidable", () => ({ default: vi.fn() }));
 vi.mock("@/resume-checker/components/feedback-email", () => ({
   FeedbackEmail: vi.fn(),
+}));
+vi.mock("@/resume-checker/fetch-resume", () => ({
+  fetchRemoteResume: vi.fn(),
 }));
 vi.mock("@/lib/resend", () => ({ getResend: vi.fn() }));
 vi.mock("@/lib/posthog-server", () => ({ getPostHogClient: vi.fn() }));
@@ -51,14 +56,34 @@ describe("resume checker feedback", () => {
     return res;
   }
 
-  it("does not attach a remote URL", async () => {
-    const res = await submit({
-      description: ["Muy bueno"],
-      grade: ["S"],
-      url: ["https://example.com/resume.pdf"],
-    });
+  const url = "https://example.com/resume.pdf";
+
+  it("attaches the resume fetched from its URL", async () => {
+    vi.mocked(fetchRemoteResume).mockResolvedValue(Buffer.from("resume"));
+    const res = await submit({ description: ["Muy bueno"], url: [url] });
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(fetchRemoteResume).toHaveBeenCalledWith(url);
+    expect(send.mock.calls[0][0].attachments).toEqual([
+      { content: Buffer.from("resume"), filename: "resume.pdf" },
+    ]);
+  });
+
+  it("sends without the resume and a note when the fetch fails", async () => {
+    vi.mocked(fetchRemoteResume).mockRejectedValue(new Error("timeout"));
+    const res = await submit({ description: ["Muy bueno"], url: [url] });
     expect(res.status).toHaveBeenCalledWith(200);
     expect(send.mock.calls[0][0].attachments).toBeUndefined();
+    expect(vi.mocked(FeedbackEmail).mock.calls[0][0]).toMatchObject({
+      note: expect.stringContaining(url),
+    });
+  });
+
+  it("never passes a remote path to the email service", async () => {
+    vi.mocked(fetchRemoteResume).mockResolvedValue(Buffer.from("resume"));
+    await submit({ description: ["Muy bueno"], url: [url] });
+    for (const attachment of send.mock.calls[0][0].attachments ?? []) {
+      expect(attachment).not.toHaveProperty("path");
+    }
   });
 
   it("rejects flags that are not a list of strings", async () => {

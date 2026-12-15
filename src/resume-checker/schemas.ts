@@ -17,6 +17,7 @@ const flagsSchema = z
 export const feedbackFieldsSchema = z.object({
   description: z.string().max(5000).default(""),
   grade: z.string().max(20).default(""),
+  url: z.string().max(2048).optional(),
   red_flags: flagsSchema,
   yellow_flags: flagsSchema,
 });
