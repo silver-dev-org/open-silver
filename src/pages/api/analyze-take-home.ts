@@ -18,6 +18,10 @@ import {
   isJunk,
 } from "@/takehome-checker/utils";
 import { getFileContent, getOctokit, getRepoFilePaths } from "@/lib/github";
+import {
+  installationsCookieName,
+  verifiedInstallations,
+} from "@/lib/github-installations";
 import { createRouteLog } from "@/lib/route-log";
 import { first } from "@/lib/utils";
 import AdmZip from "adm-zip";
@@ -61,16 +65,30 @@ export default async function handler(
     let texts: Map<string, string>;
     let encrypted: string[] = [];
 
-    if (installationId && repoFullName) {
+    if (repoFullName) {
       log.set({ source: "repo" });
       log.phase("fetch");
-      const installation = parseInt(installationId);
-      const octokit = await getOctokit(installation);
-      const [repoFiles, repo] = await Promise.all([
-        getRepoFilePaths(octokit, repoFullName, installation),
-        octokit.request(`GET /repos/${repoFullName}`),
-      ]);
+      const verified = verifiedInstallations(
+        req.cookies[installationsCookieName],
+      );
+      const requested = installationId ? parseInt(installationId) : undefined;
+      const access = await findInstallation(
+        requested === undefined
+          ? verified
+          : verified.filter((id) => id === requested),
+        repoFullName,
+      );
+      if (!access) {
+        log.warn("unverified_installation");
+        return res.status(403).send("Connect your GitHub account first.");
+      }
+      const { installation, octokit, repo } = access;
       isPrivate = repo.data.private;
+      const repoFiles = await getRepoFilePaths(
+        octokit,
+        repoFullName,
+        installation,
+      );
       log.set({ isPrivate });
       submissionFiles = repoFiles;
       const fetched = await Promise.all(
@@ -196,6 +214,16 @@ export default async function handler(
     if (log.gatewayUnavailable(e)) return res.status(503).send(failureMessage);
     log.unexpected(e);
     res.status(500).send(failureMessage);
+  }
+}
+
+async function findInstallation(ids: number[], repoFullName: string) {
+  for (const installation of ids) {
+    const octokit = await getOctokit(installation);
+    try {
+      const repo = await octokit.request(`GET /repos/${repoFullName}`);
+      return { installation, octokit, repo };
+    } catch {}
   }
 }
 

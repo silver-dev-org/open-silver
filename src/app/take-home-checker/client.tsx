@@ -58,7 +58,6 @@ import { FaGithub } from "react-icons/fa";
 import { toast } from "sonner";
 import z from "zod";
 import {
-  cookieName,
   loadingMessageInterval,
   loadingMessages,
   rubrics,
@@ -87,9 +86,9 @@ import { RatingBar } from "@/behavioral-checker/components/RatingBar";
 import posthog from "posthog-js";
 
 export default function TakeHomeCheckerClient({
-  installationId,
+  isConnected,
 }: {
-  installationId?: string;
+  isConnected: boolean;
 }) {
   const [githubRepo, setGithubRepo] = useState<GithubRepo>();
   const [zipRepo, setZipRepo] = useState<File>();
@@ -117,18 +116,14 @@ export default function TakeHomeCheckerClient({
   const [skipped, setSkipped] = useState<SubmissionFile[]>([]);
   const [uploadError, setUploadError] = useState<string>();
   const { data: repos, isLoading: areReposLoading } = useQuery({
-    queryKey: ["repos", installationId],
+    queryKey: ["repos"],
     queryFn: async () => {
-      if (!installationId) return [];
-      const response = await fetch("/api/repos", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ installationId: parseInt(installationId) }),
-      });
+      const response = await fetch("/api/repos", { method: "POST" });
+      if (!response.ok) return [];
       const data = await response.json();
       return data as GithubRepo[];
     },
-    enabled: !!installationId,
+    enabled: isConnected,
     refetchOnWindowFocus: false,
     retry: false,
     staleTime: 1000 * 60 * 5,
@@ -143,12 +138,7 @@ export default function TakeHomeCheckerClient({
     status,
     fetchStatus,
   } = useQuery({
-    queryKey: [
-      "analyze-take-home",
-      githubRepo?.full_name,
-      installationId,
-      assignment,
-    ],
+    queryKey: ["analyze-take-home", githubRepo?.full_name, assignment],
     queryFn: async () => {
       setPreview(undefined);
       setSkipped([]);
@@ -185,9 +175,8 @@ export default function TakeHomeCheckerClient({
         );
         formData.append("file", new Blob([new Uint8Array(upload)]), "code.zip");
         formData.append("manifest", JSON.stringify(files));
-      } else if (githubRepo && installationId) {
+      } else if (githubRepo) {
         formData.append("name", githubRepo.full_name);
-        formData.append("installationId", installationId);
       }
       const response = await fetch("/api/analyze-take-home", {
         method: "POST",
@@ -267,12 +256,6 @@ export default function TakeHomeCheckerClient({
         `${rejection?.file.name ?? "This file"} isn't a .zip. Compress your project as a .zip (not .rar, .7z or .tar.gz) and try again.`,
       ),
   });
-
-  useEffect(() => {
-    if (installationId) {
-      document.cookie = `${cookieName}=${installationId}; path=/; max-age=31536000`;
-    }
-  }, [installationId]);
 
   useEffect(() => {
     if (zipRepo) {

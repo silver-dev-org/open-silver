@@ -1,10 +1,11 @@
 import { GithubRepo } from "@/takehome-checker/types";
 import { getOctokit } from "@/lib/github";
+import {
+  installationsCookieName,
+  verifiedInstallations,
+} from "@/lib/github-installations";
 import { NextApiRequest, NextApiResponse } from "next";
 import { createRouteLog } from "@/lib/route-log";
-import { z } from "zod";
-
-const installationIdSchema = z.number().int().positive().safe();
 
 export default async function handler(
   req: NextApiRequest,
@@ -15,15 +16,15 @@ export default async function handler(
     return res.status(405).send("Method not allowed.");
   }
   const log = createRouteLog("/api/repos");
-  const installationId = installationIdSchema.safeParse(
-    req.body?.installationId,
+  const installationIds = verifiedInstallations(
+    req.cookies[installationsCookieName],
   );
-  if (!installationId.success) {
-    log.warn("invalid_installation_id");
-    return res.status(400).send("Missing or invalid installation id.");
+  if (!installationIds.length) {
+    log.warn("unverified_installation");
+    return res.status(403).send("Connect your GitHub account first.");
   }
   try {
-    const repos = await getRepos(installationId.data);
+    const repos = (await Promise.all(installationIds.map(getRepos))).flat();
     log.info("listed", { repoCount: repos.length });
     res.status(200).json(repos);
   } catch (error) {
