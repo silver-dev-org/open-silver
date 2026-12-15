@@ -1,6 +1,7 @@
 import { getPostHogClient } from "@/lib/posthog-server";
 import { getResend } from "@/lib/resend";
-import { FeedbackRequest } from "@/roast-me/types";
+import { escapeHtml } from "@/lib/utils";
+import { feedbackRequestSchema } from "@/roast-me/schemas";
 import { NextRequest, NextResponse } from "next/server";
 import { createRouteLog } from "@/lib/route-log";
 
@@ -16,14 +17,21 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  try {
-    const data: FeedbackRequest = await req.json();
+  const parsed = feedbackRequestSchema.safeParse(
+    await req.json().catch(() => null),
+  );
+  if (!parsed.success) {
+    log.info("invalid_body");
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
 
+  try {
+    const data = parsed.data;
     const html = `<h1>Feedback</h1>
-<p>${data.description}</p>
+<p>${escapeHtml(data.description)}</p>
 
 <h1>Analysis</h1>
-<pre>${JSON.stringify(data.analysis, null, 2)}</pre>
+<pre>${escapeHtml(JSON.stringify(data.analysis, null, 2))}</pre>
 
 <h2>Mode</h2>
 <p>${data.isUnhinged ? "Unhinged" : "Normal"}</p>
@@ -55,11 +63,11 @@ export async function POST(req: NextRequest) {
       event: "roast_me_api_feedback_received",
       properties: {
         mode: data.isUnhinged ? "unhinged" : "standard",
-        score: data.analysis.score,
+        score: data.analysis?.score,
         feedback_length: data.description.length,
-        green_flags_count: data.analysis.flags.green.length,
-        yellow_flags_count: data.analysis.flags.yellow.length,
-        red_flags_count: data.analysis.flags.red.length,
+        green_flags_count: data.analysis.flags?.green?.length,
+        yellow_flags_count: data.analysis.flags?.yellow?.length,
+        red_flags_count: data.analysis.flags?.red?.length,
       },
     });
 
