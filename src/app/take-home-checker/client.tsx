@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { MAX_FEEDBACK_DESCRIPTION_LENGTH } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -764,6 +765,7 @@ function UserFeedbackDialog(data: TakeHomeCheckerData) {
                   <FormControl>
                     <Textarea
                       id="description"
+                      maxLength={MAX_FEEDBACK_DESCRIPTION_LENGTH}
                       placeholder="Describí lo que debería haber pasado comparado a lo que
                     sucedió en realidad."
                       {...field}
