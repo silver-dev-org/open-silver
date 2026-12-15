@@ -37,8 +37,20 @@ export default async function handler(
       return;
     }
 
-    const form = formidable({});
-    const [fields, files] = await form.parse(req);
+    const form = formidable({
+      maxFiles: 1,
+      maxFileSize: MAX_COURSE_INVOICE_BYTES,
+    });
+    const upload = await form.parse(req).catch((err: { httpCode?: number }) => {
+      if (err.httpCode) return null;
+      throw err;
+    });
+    if (!upload) {
+      log.info("invalid_upload");
+      res.status(400).send({ message: "Check the course invoice file" });
+      return;
+    }
+    const [fields, files] = upload;
     const submitterEmail = fields.submitterEmail?.[0]?.trim();
 
     if (submitterEmail && !z.email().safeParse(submitterEmail).success) {

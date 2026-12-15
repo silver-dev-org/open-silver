@@ -1,11 +1,16 @@
 import * as z from "zod";
+import {
+  MAX_INVOICE_ITEMS,
+  MAX_NAME_LENGTH,
+  MAX_TEXT_LENGTH,
+} from "./constants";
 
 export const invoiceItemSchema = z.object({
-  id: z.string(),
-  name: z.string().min(1, "Item name is required"),
+  id: z.string().max(MAX_NAME_LENGTH),
+  name: z.string().min(1, "Item name is required").max(MAX_NAME_LENGTH),
   price: z.number().min(0, "Price must be positive"),
   isBonified: z.boolean(),
-  bonifiedReason: z.string().optional(),
+  bonifiedReason: z.string().max(MAX_TEXT_LENGTH).optional(),
 });
 
 const invoiceFieldsSchema = z.object({
@@ -13,20 +18,36 @@ const invoiceFieldsSchema = z.object({
   submitterEmail: z
     .string()
     .trim()
+    .max(MAX_NAME_LENGTH)
     .pipe(z.email("Enter a valid email address").or(z.literal("")))
     .optional(),
-  invoiceName: z.string().min(1, "Name is required"),
-  invoiceSubtitle: z.string().min(1, "Service is required"),
-  bankName: z.string().min(1, "Bank name is required"),
-  bankAddress: z.string().optional(),
-  accountNumber: z.string().min(1, "Account number is required"),
-  routingNumber: z.string().min(1, "Routing number is required"),
-  billingName: z.string().min(1, "Name or Company Name is required"),
-  billingAddress: z.string().min(1, "Billing address is required"),
-  items: z.array(invoiceItemSchema).optional(),
+  invoiceName: z.string().min(1, "Name is required").max(MAX_NAME_LENGTH),
+  invoiceSubtitle: z
+    .string()
+    .min(1, "Service is required")
+    .max(MAX_NAME_LENGTH),
+  bankName: z.string().min(1, "Bank name is required").max(MAX_NAME_LENGTH),
+  bankAddress: z.string().max(MAX_TEXT_LENGTH).optional(),
+  accountNumber: z
+    .string()
+    .min(1, "Account number is required")
+    .max(MAX_NAME_LENGTH),
+  routingNumber: z
+    .string()
+    .min(1, "Routing number is required")
+    .max(MAX_NAME_LENGTH),
+  billingName: z
+    .string()
+    .min(1, "Name or Company Name is required")
+    .max(MAX_NAME_LENGTH),
+  billingAddress: z
+    .string()
+    .min(1, "Billing address is required")
+    .max(MAX_TEXT_LENGTH),
+  items: z.array(invoiceItemSchema).max(MAX_INVOICE_ITEMS).optional(),
   dueDate: z.date(),
-  silveredCourse: z.string().optional(),
-  silveredAmount: z.string().optional(),
+  silveredCourse: z.string().max(MAX_NAME_LENGTH).optional(),
+  silveredAmount: z.string().max(MAX_NAME_LENGTH).optional(),
 });
 
 export const formSchema = invoiceFieldsSchema
@@ -67,7 +88,7 @@ export const invoiceSubmissionSchema = invoiceFieldsSchema
   .omit({ submitterEmail: true })
   .extend({
     invoiceNumber: z.string().regex(/^[\w-]{1,32}$/),
-    dueDate: z.coerce.date(),
+    dueDate: z.string().min(1).pipe(z.coerce.date()),
   })
   .refine(
     (data) =>

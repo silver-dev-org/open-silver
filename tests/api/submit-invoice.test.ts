@@ -157,3 +157,46 @@ describe("invoice validation", () => {
     expect(send).not.toHaveBeenCalled();
   });
 });
+
+describe("invoice hardening", () => {
+  it.each([null, ""])("rejects a %s due date", async (dueDate) => {
+    const res = await submit(undefined, "interviewers", {
+      ...invoiceData,
+      dueDate,
+    });
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(renderToBuffer).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["billingName", 201],
+    ["billingAddress", 2001],
+  ])("rejects a %s longer than %i characters", async (field, length) => {
+    const res = await submit(undefined, "interviewers", {
+      ...invoiceData,
+      [field]: "a".repeat(length),
+    });
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("limits the upload size while parsing", async () => {
+    await submit();
+    expect(formidable).toHaveBeenCalledWith(
+      expect.objectContaining({ maxFileSize: 5 * 1024 * 1024 }),
+    );
+  });
+
+  it("answers 400 when the upload is over the limit", async () => {
+    parse.mockRejectedValue(
+      Object.assign(new Error("maxFileSize exceeded"), { httpCode: 413 }),
+    );
+    const res = { status: vi.fn().mockReturnThis(), send: vi.fn() };
+    await handler(
+      { method: "POST" } as NextApiRequest,
+      res as unknown as NextApiResponse,
+    );
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(send).not.toHaveBeenCalled();
+  });
+});
