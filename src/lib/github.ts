@@ -1,32 +1,47 @@
 import { App, Octokit, RequestError } from "octokit";
 
 const fileCacheDuration = 1000 * 60 * 2;
-const cacheEntryLimit = 1000;
+const treeCacheEntryLimit = 1000;
+const fileCacheByteLimit = 50 * 1024 * 1024;
 
-function createCache<Value>() {
-  const entries = new Map<string, { value: Value; timestamp: number }>();
+function createCache<Value>(limit: number, weigh: (value: Value) => number) {
+  const entries = new Map<
+    string,
+    { value: Value; weight: number; timestamp: number }
+  >();
+  let total = 0;
+  const remove = (key: string) => {
+    total -= entries.get(key)?.weight ?? 0;
+    entries.delete(key);
+  };
   return {
     get(key: string) {
       const entry = entries.get(key);
       if (!entry) return undefined;
       if (Date.now() - entry.timestamp >= fileCacheDuration) {
-        entries.delete(key);
+        remove(key);
         return undefined;
       }
       return entry.value;
     },
     set(key: string, value: Value) {
-      entries.delete(key);
-      entries.set(key, { value, timestamp: Date.now() });
-      while (entries.size > cacheEntryLimit) {
-        entries.delete(entries.keys().next().value!);
-      }
+      remove(key);
+      const weight = weigh(value);
+      if (weight > limit) return;
+      entries.set(key, { value, weight, timestamp: Date.now() });
+      total += weight;
+      while (total > limit) remove(entries.keys().next().value!);
     },
   };
 }
 
-const repoFilesCache = createCache<{ path: string; size: number }[]>();
-const fileContentCache = createCache<string>();
+const repoFilesCache = createCache<{ path: string; size: number }[]>(
+  treeCacheEntryLimit,
+  () => 1,
+);
+const fileContentCache = createCache<string>(fileCacheByteLimit, (content) =>
+  Buffer.byteLength(content),
+);
 
 export async function getOctokit(installationId: number) {
   const app = new App({

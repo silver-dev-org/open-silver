@@ -19,6 +19,7 @@ import {
 } from "@/takehome-checker/utils";
 import { getFileContent, getOctokit, getRepoFilePaths } from "@/lib/github";
 import { createRouteLog } from "@/lib/route-log";
+import { first } from "@/lib/utils";
 import AdmZip from "adm-zip";
 import formidable from "formidable";
 import { NextApiRequest, NextApiResponse } from "next";
@@ -196,10 +197,6 @@ export default async function handler(
     log.unexpected(e);
     res.status(500).send(failureMessage);
   }
-}
-
-function first(value?: string | string[]) {
-  return Array.isArray(value) ? value[0] : value;
 }
 
 function parseManifest(value?: string) {

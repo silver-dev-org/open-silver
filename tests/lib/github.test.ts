@@ -54,7 +54,7 @@ describe("github caches", () => {
     expect(octokit.request).toHaveBeenCalledTimes(1);
   });
 
-  it("evicts the oldest entries once the cache is full", async () => {
+  it("keeps many small file contents", async () => {
     const octokit = contentOctokit("x");
 
     await getFileContent(octokit, "owner/full-repo", "0.ts", 4);
@@ -63,6 +63,32 @@ describe("github caches", () => {
     }
     octokit.request.mockClear();
     await getFileContent(octokit, "owner/full-repo", "0.ts", 4);
+
+    expect(octokit.request).toHaveBeenCalledTimes(0);
+  });
+
+  it("evicts the oldest file contents once they pass the byte limit", async () => {
+    const big = "x".repeat(30 * 1024 * 1024);
+    const octokit = contentOctokit(big);
+
+    await getFileContent(octokit, "owner/big-repo", "0.ts", 5);
+    await getFileContent(octokit, "owner/big-repo", "1.ts", 5);
+    octokit.request.mockClear();
+    await getFileContent(octokit, "owner/big-repo", "1.ts", 5);
+    await getFileContent(octokit, "owner/big-repo", "0.ts", 5);
+
+    expect(octokit.request).toHaveBeenCalledTimes(1);
+  });
+
+  it("evicts the oldest trees once the cache is full", async () => {
+    const octokit = treeOctokit("a.ts");
+
+    await getRepoFilePaths(octokit, "owner/tree-0", 6);
+    for (let index = 1; index <= 1000; index++) {
+      await getRepoFilePaths(octokit, `owner/tree-${index}`, 6);
+    }
+    octokit.request.mockClear();
+    await getRepoFilePaths(octokit, "owner/tree-0", 6);
 
     expect(octokit.request).toHaveBeenCalledTimes(1);
   });
