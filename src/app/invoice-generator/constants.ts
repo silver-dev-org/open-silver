@@ -1,0 +1,1 @@
+export const MAX_COURSE_INVOICE_BYTES = 5 * 1024 * 1024;
