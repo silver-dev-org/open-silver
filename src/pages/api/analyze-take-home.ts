@@ -48,8 +48,8 @@ export default async function handler(
     const form = formidable();
     const [fields, files] = await form.parse(req);
 
-    const installationId = fields.installationId as string | undefined;
-    const repoFullName = fields.name as string | undefined;
+    const installationId = first(fields.installationId);
+    const repoFullName = first(fields.name);
     const file = files.file as formidable.File | undefined;
     const assignment = fields.assignment?.[0]
       ?.trim()
@@ -63,9 +63,10 @@ export default async function handler(
     if (installationId && repoFullName) {
       log.set({ source: "repo" });
       log.phase("fetch");
-      const octokit = await getOctokit(parseInt(installationId));
+      const installation = parseInt(installationId);
+      const octokit = await getOctokit(installation);
       const [repoFiles, repo] = await Promise.all([
-        getRepoFilePaths(octokit, repoFullName),
+        getRepoFilePaths(octokit, repoFullName, installation),
         octokit.request(`GET /repos/${repoFullName}`),
       ]);
       isPrivate = repo.data.private;
@@ -82,7 +83,12 @@ export default async function handler(
           .slice(0, repoFileLimit)
           .map(async ({ path }) => ({
             path,
-            content: await getFileContent(octokit, repoFullName, path),
+            content: await getFileContent(
+              octokit,
+              repoFullName,
+              path,
+              installation,
+            ),
           })),
       );
       texts = new Map(fetched.map(({ path, content }) => [path, content]));
@@ -190,6 +196,10 @@ export default async function handler(
     log.unexpected(e);
     res.status(500).send(failureMessage);
   }
+}
+
+function first(value?: string | string[]) {
+  return Array.isArray(value) ? value[0] : value;
 }
 
 function parseManifest(value?: string) {

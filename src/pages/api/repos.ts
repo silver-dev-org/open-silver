@@ -7,6 +7,10 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
 ) {
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).send("Method not allowed.");
+  }
   const log = createRouteLog("/api/repos");
   try {
     const repos = await getRepos(req.body.installationId);

@@ -1,14 +1,32 @@
 import { App, Octokit, RequestError } from "octokit";
 
 const fileCacheDuration = 1000 * 60 * 2;
-const repoFilesCache = new Map<
-  string,
-  { files: { path: string; size: number }[]; timestamp: number }
->();
-const fileContentCache = new Map<
-  string,
-  { content: string; timestamp: number }
->();
+const cacheEntryLimit = 1000;
+
+function createCache<Value>() {
+  const entries = new Map<string, { value: Value; timestamp: number }>();
+  return {
+    get(key: string) {
+      const entry = entries.get(key);
+      if (!entry) return undefined;
+      if (Date.now() - entry.timestamp >= fileCacheDuration) {
+        entries.delete(key);
+        return undefined;
+      }
+      return entry.value;
+    },
+    set(key: string, value: Value) {
+      entries.delete(key);
+      entries.set(key, { value, timestamp: Date.now() });
+      while (entries.size > cacheEntryLimit) {
+        entries.delete(entries.keys().next().value!);
+      }
+    },
+  };
+}
+
+const repoFilesCache = createCache<{ path: string; size: number }[]>();
+const fileContentCache = createCache<string>();
 
 export async function getOctokit(installationId: number) {
   const app = new App({
@@ -24,11 +42,14 @@ export async function getOctokit(installationId: number) {
   return octokit;
 }
 
-export async function getRepoFilePaths(octokit: Octokit, repoFullName: string) {
-  const cachedData = repoFilesCache.get(repoFullName);
-  const now = Date.now();
-  const isCached = cachedData && now - cachedData.timestamp < fileCacheDuration;
-  if (isCached) return cachedData.files;
+export async function getRepoFilePaths(
+  octokit: Octokit,
+  repoFullName: string,
+  installationId: number,
+) {
+  const cacheKey = `${installationId}:${repoFullName}`;
+  const cached = repoFilesCache.get(cacheKey);
+  if (cached) return cached;
 
   const response = await octokit.request(
     `GET /repos/${repoFullName}/git/trees/HEAD?recursive=1`,
@@ -38,7 +59,7 @@ export async function getRepoFilePaths(octokit: Octokit, repoFullName: string) {
   )
     .filter(({ type }) => type === "blob")
     .map(({ path, size }) => ({ path, size: size ?? 0 }));
-  repoFilesCache.set(repoFullName, { files, timestamp: now });
+  repoFilesCache.set(cacheKey, files);
   return files;
 }
 
@@ -46,12 +67,11 @@ export async function getFileContent(
   octokit: Octokit,
   repoFullName: string,
   filePath: string,
+  installationId: number,
 ) {
-  const cacheKey = `${repoFullName}/${filePath}`;
-  const cachedData = fileContentCache.get(cacheKey);
-  const now = Date.now();
-  const isCached = cachedData && now - cachedData.timestamp < fileCacheDuration;
-  if (isCached) return cachedData.content;
+  const cacheKey = `${installationId}:${repoFullName}/${filePath}`;
+  const cached = fileContentCache.get(cacheKey);
+  if (cached !== undefined) return cached;
 
   try {
     const response = await octokit.request(
@@ -76,7 +96,7 @@ export async function getFileContent(
       ).toString("utf-8");
     }
 
-    fileContentCache.set(cacheKey, { content, timestamp: now });
+    fileContentCache.set(cacheKey, content);
 
     return content;
   } catch (error) {
