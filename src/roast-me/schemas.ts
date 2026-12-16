@@ -28,3 +28,10 @@ export const shareRequestSchema = z.object({
 });
 
 export const roastIdSchema = z.uuid();
+
+export const feedbackRequestSchema = z.object({
+  snapshot: snapshotSchema.nullish(),
+  analysis: setupAnalysisSchema,
+  isUnhinged: z.boolean(),
+  description: z.string().trim().min(1).max(5000),
+});

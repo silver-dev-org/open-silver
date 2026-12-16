@@ -1,7 +1,6 @@
-// TODO(refactor): DRY this endpoint and its related dialog with the equivalent of the Resume Checker
-
 import { getResend } from "@/lib/resend";
-import { TakeHomeCheckerData } from "@/takehome-checker/types";
+import { escapeHtml } from "@/lib/utils";
+import { feedbackRequestSchema } from "@/takehome-checker/schemas";
 import { codebaseToString } from "@/takehome-checker/utils";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createRouteLog } from "@/lib/route-log";
@@ -18,23 +17,36 @@ export default async function handler(
     return;
   }
 
+  if (req.method !== "POST") {
+    log.info("method_not_allowed");
+    res.status(405).send({ success: false });
+    return;
+  }
+
+  const parsed = feedbackRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    log.info("invalid_body");
+    res.status(400).send({ success: false });
+    return;
+  }
+
   try {
-    const data = req.body as TakeHomeCheckerData;
+    const { description, takeHome, analysis } = parsed.data;
     const html = `<h1>Descripción</h1>
-<p>${req.body.description}</p>
+<p>${escapeHtml(description)}</p>
 
 <h1>Contenido</h1>
 
 <h2>Análisis</h2>
-<pre>${JSON.stringify(data.analysis, null, 2)}</pre>
+<pre>${escapeHtml(JSON.stringify(analysis, null, 2))}</pre>
 
 <h2>Take-home</h2>
 
 <h3>README</h3>
-<pre>${data.takeHome.docs}</pre>
+<pre>${escapeHtml(takeHome.docs ?? "")}</pre>
 
 <h3>Codebase</h3>
-<pre>${codebaseToString(data.takeHome.code)}</pre>
+<pre>${escapeHtml(codebaseToString(takeHome.code))}</pre>
 `;
 
     const { error } = await resend.emails.send({
