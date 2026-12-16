@@ -7,6 +7,16 @@ import { InvoiceEmail } from "@/app/invoice-generator/components/InvoiceEmail";
 import { getResend } from "@/lib/resend";
 import { createRouteLog } from "@/lib/route-log";
 import * as z from "zod";
+import { invoiceSubmissionSchema } from "@/app/invoice-generator/schemas";
+import { MAX_COURSE_INVOICE_BYTES } from "@/app/invoice-generator/constants";
+
+function parseJson(value?: string) {
+  try {
+    return value ? (JSON.parse(value) as unknown) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export default async function handler(
   req: NextApiRequest,
@@ -27,8 +37,20 @@ export default async function handler(
       return;
     }
 
-    const form = formidable({});
-    const [fields, files] = await form.parse(req);
+    const form = formidable({
+      maxFiles: 1,
+      maxFileSize: MAX_COURSE_INVOICE_BYTES,
+    });
+    const upload = await form.parse(req).catch((err: { httpCode?: number }) => {
+      if (err.httpCode) return null;
+      throw err;
+    });
+    if (!upload) {
+      log.info("invalid_upload");
+      res.status(400).send({ message: "Check the course invoice file" });
+      return;
+    }
+    const [fields, files] = upload;
     const submitterEmail = fields.submitterEmail?.[0]?.trim();
 
     if (submitterEmail && !z.email().safeParse(submitterEmail).success) {
@@ -36,10 +58,24 @@ export default async function handler(
       return;
     }
 
-    const invoiceType = fields.invoiceType?.[0] || "interviewers";
-    const invoiceData = fields.invoiceData?.[0]
-      ? JSON.parse(fields.invoiceData[0])
-      : {};
+    const parsed = invoiceSubmissionSchema.safeParse({
+      ...(parseJson(fields.invoiceData?.[0]) as object),
+      invoiceType: fields.invoiceType?.[0] || "interviewers",
+    });
+    const silveredFile = files.silveredInvoiceFile?.[0];
+    const isValidFile =
+      !silveredFile ||
+      (silveredFile.mimetype === "application/pdf" &&
+        silveredFile.size <= MAX_COURSE_INVOICE_BYTES);
+
+    if (!parsed.success || !isValidFile) {
+      log.info("invalid_body");
+      res.status(400).send({ message: "Check the invoice details" });
+      return;
+    }
+
+    const invoiceData = parsed.data;
+    const { invoiceType } = invoiceData;
 
     let attachments: Array<{
       content?: string;
@@ -60,7 +96,7 @@ export default async function handler(
           accountNumber: invoiceData.accountNumber,
           routingNumber: invoiceData.routingNumber,
           items: invoiceData.items || [],
-          dueDate: new Date(invoiceData.dueDate),
+          dueDate: invoiceData.dueDate,
           invoiceType: invoiceType,
           silveredAmount: invoiceData.silveredAmount,
           silveredCourse: invoiceData.silveredCourse,
@@ -73,14 +109,11 @@ export default async function handler(
       filename: `invoice_${invoiceData.invoiceNumber}.pdf`,
     });
 
-    if (invoiceType === "silvered") {
-      const silveredFile = files.silveredInvoiceFile?.[0];
-      if (silveredFile) {
-        attachments.push({
-          content: fs.readFileSync(silveredFile.filepath).toString("base64"),
-          filename: silveredFile.originalFilename || "course_invoice.pdf",
-        });
-      }
+    if (invoiceType === "silvered" && silveredFile) {
+      attachments.push({
+        content: fs.readFileSync(silveredFile.filepath).toString("base64"),
+        filename: silveredFile.originalFilename || "course_invoice.pdf",
+      });
     }
 
     const emailSubject =
