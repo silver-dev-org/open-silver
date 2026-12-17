@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "eval:dev": "evalite watch",
+    "eval:resume:generate": "bun src/resume-checker/evals/generate.tsx",
+    "eval:resume": "bun src/resume-checker/evals/run.ts",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
