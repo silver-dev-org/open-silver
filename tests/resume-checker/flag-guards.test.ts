@@ -53,6 +53,17 @@ describe("isFalseFutureDateFlag", () => {
   });
 });
 
+describe("isFalseFutureDateFlag without a date", () => {
+  it("keeps future claims that name no date", () => {
+    expect(
+      isFalseFutureDateFlag("Agregá un objetivo para tu futuro rol", today),
+    ).toBe(false);
+    expect(isFalseFutureDateFlag("Tenés fechas en el futuro", today)).toBe(
+      false,
+    );
+  });
+});
+
 describe("isFalseMultiPageFlag", () => {
   it("drops multi-page claims only for one-page PDFs", () => {
     const flag = "El CV tiene más de una página.";

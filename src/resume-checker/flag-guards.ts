@@ -34,6 +34,8 @@ const MONTHS: Record<string, number> = {
 const MONTH_YEAR = /\b([a-záéíóú]{3,10})\.?\s+(?:de\s+)?((?:19|20)\d{2})\b/gi;
 const NUMERIC_MONTH_YEAR = /\b(0?[1-9]|1[0-2])[/.-]((?:19|20)\d{2})\b/g;
 const BARE_YEAR = /\b((?:19|20)\d{2})\b/g;
+const PRESENT =
+  /\b(present|presente|actualidad|actualmente|hoy|today|current)\b/i;
 
 function periodStarts(text: string): Date[] {
   const starts: Date[] = [];
@@ -60,7 +62,9 @@ function periodStarts(text: string): Date[] {
 
 export function isFalseFutureDateFlag(flag: string, today: Date) {
   if (!FUTURE_CLAIM.test(flag)) return false;
-  return !periodStarts(flag).some((start) => start > today);
+  const starts = periodStarts(flag);
+  if (starts.length === 0 && !PRESENT.test(flag)) return false;
+  return !starts.some((start) => start > today);
 }
 
 export function isFalseMultiPageFlag(flag: string, numPages?: number) {
