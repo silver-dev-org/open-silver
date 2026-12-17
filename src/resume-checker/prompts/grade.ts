@@ -1,3 +1,7 @@
+import {
+  dropFalseFlags,
+  type GradingFacts,
+} from "@/resume-checker/flag-guards";
 import { TYPST_TEMPLATE_URL } from "@/resume-checker/utils";
 import { ModelMessage } from "ai";
 import fs from "node:fs";
@@ -58,7 +62,16 @@ const cResponse: ResponseData = {
   yellow_flags: [],
 };
 
-export function getSysPrompt(author?: string) {
+export function formatPromptDate(today: Date) {
+  return today.toLocaleString("en-us", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+export function getSysPrompt(author?: string, today: Date = new Date()) {
   const isSilver = author === "silver";
   return `
 # Identity
@@ -70,7 +83,7 @@ You will receive a resume in PDF format and your task is to evaluate its content
 - Specific suggestions for improvement in the format of red and yellow flags, where red flags are very bad signals and yellow flags are a bit less serious.
 
 ## Important details
-- Assume that today is ${new Date().toLocaleString("en-us", { year: "numeric", month: "long", day: "numeric" })}.
+- Assume that today is ${formatPromptDate(today)}.
 
 # Instructions
 ## Guide
@@ -197,27 +210,23 @@ function hasHotmail(flag: string) {
  * Remove the gmail flag if hotmail is not mentioned to avoid cases like
  * "Don't use hotmail, use gmail"
  */
-function removeGmailFlag(data: ResponseData) {
-  const idxR = data.red_flags.findIndex((f) => !hasHotmail(f) && hasGmail(f));
-  const idxY = data.yellow_flags.findIndex(
-    (f) => !hasHotmail(f) && hasGmail(f),
-  );
-
-  if (idxR !== -1) {
-    data.red_flags = data.red_flags.splice(idxR, 1);
-  }
-
-  if (idxY !== -1) {
-    data.yellow_flags = data.yellow_flags.splice(idxY, 1);
-  }
+function isGmailOnlyFlag(flag: string) {
+  return hasGmail(flag) && !hasHotmail(flag);
 }
 
-export function sanitizeCompletion(output: ResponseData): ResponseData {
-  const data = { ...output };
+function removeGmailFlags(data: ResponseData): ResponseData {
+  return {
+    ...data,
+    red_flags: data.red_flags.filter((f) => !isGmailOnlyFlag(f)),
+    yellow_flags: data.yellow_flags.filter((f) => !isGmailOnlyFlag(f)),
+  };
+}
 
-  removeGmailFlag(data);
-
-  return data;
+export function sanitizeCompletion(
+  output: ResponseData,
+  facts: GradingFacts = { today: new Date() },
+): ResponseData {
+  return dropFalseFlags(removeGmailFlags(output), facts);
 }
 
 export const exampleResponses = new Map([
