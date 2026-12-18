@@ -1,6 +1,9 @@
 import {
+  analysisTimeoutMs,
+  repoFetchTimeoutMs,
   assignmentCharacterLimit,
   processableFileExtensions,
+  repoFetchConcurrency,
   repoFileLimit,
   repoTextFilePattern,
   textFileBytes,
@@ -18,8 +21,8 @@ import {
   isJunk,
 } from "@/takehome-checker/utils";
 import { getFileContent, getOctokit, getRepoFilePaths } from "@/lib/github";
-import { createRouteLog } from "@/lib/route-log";
-import { first } from "@/lib/utils";
+import { createRouteLog, describeError } from "@/lib/route-log";
+import { first, mapWithLimit } from "@/lib/utils";
 import AdmZip from "adm-zip";
 import formidable from "formidable";
 import { NextApiRequest, NextApiResponse } from "next";
@@ -41,6 +44,7 @@ export default async function handler(
   const log = createRouteLog<"parse" | "fetch" | "unzip" | "model">(
     "/api/analyze-take-home",
   );
+  let deadline: AbortSignal | undefined;
   let isPrivate: boolean | undefined;
   log.set({ source: undefined, fileCount: undefined, isPrivate });
 
@@ -64,16 +68,19 @@ export default async function handler(
     if (installationId && repoFullName) {
       log.set({ source: "repo" });
       log.phase("fetch");
+      deadline = AbortSignal.timeout(repoFetchTimeoutMs);
       const installation = parseInt(installationId);
       const octokit = await getOctokit(installation);
       const [repoFiles, repo] = await Promise.all([
-        getRepoFilePaths(octokit, repoFullName, installation),
-        octokit.request(`GET /repos/${repoFullName}`),
+        getRepoFilePaths(octokit, repoFullName, installation, deadline),
+        octokit.request(`GET /repos/${repoFullName}`, {
+          request: { signal: deadline },
+        }),
       ]);
       isPrivate = repo.data.private;
       log.set({ isPrivate });
       submissionFiles = repoFiles;
-      const fetched = await Promise.all(
+      const fetched = await mapWithLimit(
         repoFiles
           .filter(
             ({ path, size }) =>
@@ -81,16 +88,18 @@ export default async function handler(
               size < textFileBytes &&
               (isProcessableFile(path) || repoTextFilePattern.test(path)),
           )
-          .slice(0, repoFileLimit)
-          .map(async ({ path }) => ({
+          .slice(0, repoFileLimit),
+        repoFetchConcurrency,
+        async ({ path }) => ({
+          path,
+          content: await getFileContent(
+            octokit,
+            repoFullName,
             path,
-            content: await getFileContent(
-              octokit,
-              repoFullName,
-              path,
-              installation,
-            ),
-          })),
+            installation,
+            deadline,
+          ),
+        }),
       );
       texts = new Map(fetched.map(({ path, content }) => [path, content]));
       const readmePath = findReadme(
@@ -173,6 +182,7 @@ export default async function handler(
       return res.status(503).send(failureMessage);
     }
 
+    deadline = AbortSignal.timeout(analysisTimeoutMs);
     const analysis = await analyzeTakeHome({
       takeHome,
       files: submissionFiles,
@@ -180,6 +190,7 @@ export default async function handler(
       assignment,
       isPrivate,
       encrypted,
+      abortSignal: deadline,
     });
 
     const data = {
@@ -193,6 +204,10 @@ export default async function handler(
     });
     res.status(200).json(data);
   } catch (e) {
+    if (deadline?.aborted) {
+      log.warn("timeout", { error: describeError(e) });
+      return res.status(504).send(failureMessage);
+    }
     if (log.gatewayUnavailable(e)) return res.status(503).send(failureMessage);
     log.unexpected(e);
     res.status(500).send(failureMessage);
@@ -216,3 +231,4 @@ function isProcessableFile(fileName: string) {
     (extension) => fileName.endsWith(`.${extension}`) || fileName === extension,
   );
 }
+
