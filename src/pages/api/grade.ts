@@ -1,8 +1,4 @@
-import {
-  GRADING_MAX_OUTPUT_TOKENS,
-  GRADING_THINKING_BUDGET,
-  GRADING_TIMEOUT_MS,
-} from "@/resume-checker/constants";
+import { GRADING_TIMEOUT_MS } from "@/resume-checker/constants";
 import {
   fetchRemoteResume,
   MAX_RESUME_BYTES,
@@ -12,17 +8,11 @@ import {
   InvalidResumePdfError,
   parseResume,
 } from "@/resume-checker/parse-resume";
-import {
-  exampleResponses,
-  getSysPrompt,
-  messages,
-  ResponseData,
-  ResponseSchema,
-  sanitizeCompletion,
-} from "@/resume-checker/prompts/grade";
+import { gradeResume } from "@/resume-checker/grade-resume";
+import { exampleResponses, ResponseData } from "@/resume-checker/prompts/grade";
 import { createRouteLog, describeError } from "@/lib/route-log";
 import { GatewayError } from "@ai-sdk/gateway";
-import { generateText, NoObjectGeneratedError, Output } from "ai";
+import { NoObjectGeneratedError } from "ai";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 function isMultipartFormData(req: NextApiRequest) {
@@ -99,12 +89,15 @@ export default async function handler(
     }
     log.set({ pdfBytes: pdfBuffer.length });
 
-    // pdf.js only supplies the author; Gemini reads the raw bytes itself, so
+    // pdf.js only supplies the author and page count; Gemini reads the raw bytes itself, so
     // a PDF pdf.js chokes on can still be graded.
     let author: string | undefined;
+    let numPages: number | undefined;
     log.phase("parse");
     try {
-      author = (await parseResume(pdfBuffer))?.info?.Author;
+      const parsed = await parseResume(pdfBuffer);
+      author = parsed?.info?.Author;
+      numPages = parsed?.numpages;
     } catch (e) {
       if (!(e instanceof InvalidResumePdfError)) throw e;
       unparseablePdf = true;
@@ -112,30 +105,22 @@ export default async function handler(
     }
 
     log.phase("model");
-    const { output, finishReason, usage, finalStep } = await generateText({
-      model: "google/gemini-2.5-flash",
-      temperature: 0,
-      instructions: getSysPrompt(author),
-      messages: messages(pdfBuffer),
-      output: Output.object({ schema: ResponseSchema }),
-      abortSignal: gradingSignal,
-      // A degenerate generation used to run until the 60s deadline; capping
-      // tokens makes it fail fast instead of holding the request.
-      maxOutputTokens: GRADING_MAX_OUTPUT_TOKENS,
-      providerOptions: {
-        google: { thinkingConfig: { thinkingBudget: GRADING_THINKING_BUDGET } },
+    const { graded, finishReason, usage, providerMetadata } = await gradeResume(
+      {
+        pdfBuffer,
+        author,
+        numPages,
+        abortSignal: gradingSignal,
       },
-    });
+    );
 
     log.info("graded", {
       finishReason,
       usage,
-      gateway: finalStep.providerMetadata?.gateway,
+      gateway: providerMetadata?.gateway,
     });
 
-    const sanitized = sanitizeCompletion(output);
-
-    res.status(200).json(sanitized);
+    res.status(200).json(graded);
   } catch (e) {
     // Bad or hostile resume URLs are the caller's fault, and each carries a
     // stable code the badge can render.
