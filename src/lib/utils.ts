@@ -74,3 +74,7 @@ const HTML_ESCAPES: Record<string, string> = {
 export function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
 }
+
+export function first<T>(value?: T | T[]) {
+  return Array.isArray(value) ? value[0] : value;
+}
