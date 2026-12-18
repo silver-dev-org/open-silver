@@ -31,9 +31,9 @@ function response() {
   };
 }
 
-async function call(method: string) {
+async function call(method: string, body: unknown = { installationId: 1 }) {
   const res = response();
-  await handler({ method, body: { installationId: 1 } } as NextApiRequest, res);
+  await handler({ method, body } as NextApiRequest, res);
   return res as unknown as {
     status: number;
     body: unknown;
@@ -45,6 +45,7 @@ describe("/api/repos", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(getOctokit).mockResolvedValue({
       rest: {
@@ -71,4 +72,28 @@ describe("/api/repos", () => {
     expect(res.headers.Allow).toBe("POST");
     expect(getOctokit).not.toHaveBeenCalled();
   });
+
+  it("passes the installation id to getOctokit", async () => {
+    await call("POST", { installationId: 42 });
+
+    expect(getOctokit).toHaveBeenCalledWith(42);
+  });
+
+  it("answers 400 without an installation id", async () => {
+    const res = await call("POST", {});
+
+    expect(res.status).toBe(400);
+    expect(getOctokit).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it.each(["abc", 0, -1])(
+    "answers 400 to installation id %j",
+    async (installationId) => {
+      const res = await call("POST", { installationId });
+
+      expect(res.status).toBe(400);
+      expect(getOctokit).not.toHaveBeenCalled();
+    },
+  );
 });
