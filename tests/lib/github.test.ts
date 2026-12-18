@@ -1,6 +1,6 @@
 import { getFileContent, getRepoFilePaths } from "@/lib/github";
 import type { Octokit } from "octokit";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 function treeOctokit(path: string) {
   return {
@@ -91,5 +91,45 @@ describe("github caches", () => {
     await getRepoFilePaths(octokit, "owner/tree-0", 6);
 
     expect(octokit.request).toHaveBeenCalledTimes(1);
+  });
+});
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("getFileContent", () => {
+  it("downloads a directory's first file with a timeout", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response("hello"));
+    const octokit = {
+      request: async () => ({
+        data: [{ type: "file", download_url: "https://raw.test/a.txt" }],
+      }),
+    } as unknown as Octokit;
+
+    await expect(getFileContent(octokit, "o/r", "dir", 1)).resolves.toBe("hello");
+
+    const [url, init] = fetchSpy.mock.calls[0];
+    expect(url).toBe("https://raw.test/a.txt");
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it.each([
+    ["the file tree", (octokit: Octokit, signal: AbortSignal) => getRepoFilePaths(octokit, "o/slow-tree", 1, signal)],
+    ["a file", (octokit: Octokit, signal: AbortSignal) => getFileContent(octokit, "o/slow-file", "a.ts", 1, signal)],
+  ])("stops waiting for a slow GitHub call for %s at the deadline", async (_, load) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const octokit = {
+      request: (_route: string, options?: { request?: { signal?: AbortSignal } }) =>
+        new Promise((_, reject) => {
+          options?.request?.signal?.addEventListener("abort", () =>
+            reject(options.request!.signal!.reason),
+          );
+        }),
+    } as unknown as Octokit;
+
+    await expect(load(octokit, AbortSignal.timeout(20))).rejects.toMatchObject({
+      name: "TimeoutError",
+    });
   });
 });

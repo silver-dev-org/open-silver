@@ -42,6 +42,7 @@ const repoFilesCache = createCache<{ path: string; size: number }[]>(
 const fileContentCache = createCache<string>(fileCacheByteLimit, (content) =>
   Buffer.byteLength(content),
 );
+const fileDownloadTimeoutMs = 15_000;
 
 export async function getOctokit(installationId: number) {
   const app = new App({
@@ -61,6 +62,7 @@ export async function getRepoFilePaths(
   octokit: Octokit,
   repoFullName: string,
   installationId: number,
+  signal?: AbortSignal,
 ) {
   const cacheKey = `${installationId}:${repoFullName}`;
   const cached = repoFilesCache.get(cacheKey);
@@ -68,6 +70,7 @@ export async function getRepoFilePaths(
 
   const response = await octokit.request(
     `GET /repos/${repoFullName}/git/trees/HEAD?recursive=1`,
+    { request: { signal } },
   );
   const files = (
     response.data.tree as { path: string; type: string; size?: number }[]
@@ -83,6 +86,7 @@ export async function getFileContent(
   repoFullName: string,
   filePath: string,
   installationId: number,
+  signal?: AbortSignal,
 ) {
   const cacheKey = `${installationId}:${repoFullName}/${filePath}`;
   const cached = fileContentCache.get(cacheKey);
@@ -91,6 +95,7 @@ export async function getFileContent(
   try {
     const response = await octokit.request(
       `GET /repos/${repoFullName}/contents/${filePath}`,
+      { request: { signal } },
     );
 
     let content = "";
@@ -102,7 +107,12 @@ export async function getFileContent(
         throw new Error(`No file found in directory: ${filePath}`);
       }
 
-      const fileResponse = await fetch(firstFile.download_url);
+      const fileResponse = await fetch(firstFile.download_url, {
+        signal: AbortSignal.any([
+          AbortSignal.timeout(fileDownloadTimeoutMs),
+          ...(signal ? [signal] : []),
+        ]),
+      });
       content = await fileResponse.text();
     } else {
       content = Buffer.from(

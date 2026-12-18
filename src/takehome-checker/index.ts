@@ -51,6 +51,7 @@ export type AnalyzeTakeHomeInput = {
   assignment?: string;
   isPrivate?: boolean;
   encrypted?: string[];
+  abortSignal?: AbortSignal;
 };
 
 export async function analyzeTakeHome({
@@ -61,6 +62,7 @@ export async function analyzeTakeHome({
   assignment,
   isPrivate,
   encrypted,
+  abortSignal,
 }: AnalyzeTakeHomeInput): Promise<TakeHomeAnalysis> {
   const applies = ({ id }: { id: string }) =>
     (id !== "SPEC_REQUIREMENTS" || !!assignment) &&
@@ -89,24 +91,25 @@ export async function analyzeTakeHome({
 
   const ownPaths = files.map(({ path }) => path).filter((path) => !isJunk(path));
   const [resolvedRubric, docsEvidence, dataEvidence, codeClaims] = await Promise.all([
-    rubric ?? classifyRubric(assignment, documentation, ownPaths),
+    rubric ?? classifyRubric(assignment, documentation, ownPaths, abortSignal),
     readmeIds.some(asks)
-      ? reviewDocs(documentation, readmeText, asks, isTemplateReadme(readmeText, assignment))
+      ? reviewDocs(documentation, readmeText, asks, isTemplateReadme(readmeText, assignment), abortSignal)
       : [],
-    asks("HAPPY_PATH_DATA") ? reviewData(documentation, ownPaths, [...sourceFiles, ...ownPaths.filter((path) => /(^|\/)\.env[^/]*$/.test(path)).map((path) => ({ path, content: readText(path) ?? "" }))]) : [],
+    asks("HAPPY_PATH_DATA") ? reviewData(documentation, ownPaths, [...sourceFiles, ...ownPaths.filter((path) => /(^|\/)\.env[^/]*$/.test(path)).map((path) => ({ path, content: readText(path) ?? "" }))], abortSignal) : [],
     Promise.all([
-      asks("SPEC_REQUIREMENTS") ? assignmentClaims(assignment ?? "", documentation, sourceFiles.filter(({ path }) => isBaseCode(path))) : [],
-      asks("BUGS") ? bugClaims(sourceFiles) : [],
+      asks("SPEC_REQUIREMENTS") ? assignmentClaims(assignment ?? "", documentation, sourceFiles.filter(({ path }) => isBaseCode(path)), abortSignal) : [],
+      asks("BUGS") ? bugClaims(sourceFiles, abortSignal) : [],
     ]).then((claims) => claims.flat()),
   ]);
-  const verifiedEvidence = await verifyClaims(codeClaims, documentation, assignment);
+  const verifiedEvidence = await verifyClaims(codeClaims, documentation, assignment, abortSignal);
 
   return assembleAnalysis(resolvedRubric, criteriaFor(resolvedRubric).filter(applies), [...codeEvidence, ...docsEvidence, ...dataEvidence, ...verifiedEvidence]);
 }
 
-export async function classifyRubric(assignment: string | undefined, documentation: string, paths: string[]): Promise<Rubric> {
+export async function classifyRubric(assignment: string | undefined, documentation: string, paths: string[], abortSignal?: AbortSignal): Promise<Rubric> {
   const { rubric } = (await ask<{ rubric: Rubric | "" }>({
     model: reviewModel,
+    abortSignal,
     system: rubricPrompt,
     content: [
       assignment && `<assignment>\n${truncate(assignment, docCharacterLimit)}\n</assignment>`,
@@ -122,9 +125,10 @@ export async function classifyRubric(assignment: string | undefined, documentati
 
 const readmeIds = ["README_TEMPLATE", "README_DESCRIPTION", "README_SETUP", "README_DECISIONS", "README_RESULTS", "LIVE_DEMO"];
 
-export async function reviewDocs(documentation: string, readme: string, asks: (id: string) => boolean, copiedTemplate: boolean): Promise<Evidence[]> {
+export async function reviewDocs(documentation: string, readme: string, asks: (id: string) => boolean, copiedTemplate: boolean, abortSignal?: AbortSignal): Promise<Evidence[]> {
   const evidence = await ask<Record<"description" | "setup" | "decisions" | "results" | "demo_url" | "own_words" | "template", string>>({
     model: verifyModel,
+    abortSignal,
     system: docsPrompt,
     content: `<documentation>\n${documentation}\n</documentation>`,
     schema: objectSchema(Object.fromEntries(["description", "setup", "decisions", "results", "demo_url", "own_words", "template"].map((key) => [key, { type: "string" }]))),
@@ -147,7 +151,7 @@ export async function reviewDocs(documentation: string, readme: string, asks: (i
   return flags.filter((item): item is Evidence => !!item && asks(item.id));
 }
 
-export async function reviewData(documentation: string, paths: string[], sourceFiles: { path: string; content: string }[]): Promise<Evidence[]> {
+export async function reviewData(documentation: string, paths: string[], sourceFiles: { path: string; content: string }[], abortSignal?: AbortSignal): Promise<Evidence[]> {
   if (paths.some((path) => seedPathPattern.test(path))) return [];
   const urls = [
     ...new Set(
@@ -159,6 +163,7 @@ export async function reviewData(documentation: string, paths: string[], sourceF
   ].slice(0, fetchedUrlLimit);
   const { source } = (await ask<{ source: "shipped" | "external" | "none"; evidence: string }>({
     model: verifyModel,
+    abortSignal,
     system: dataPrompt,
     content: `<documentation>\n${documentation}\n</documentation>\n\n<files>\n${paths.slice(0, dataFileListLimit).join("\n")}\n</files>\n\n<fetched-urls>\n${urls.join("\n")}\n</fetched-urls>`,
     schema: objectSchema({ source: { type: "string", enum: ["shipped", "external", "none"] }, evidence: { type: "string" } }),
@@ -168,7 +173,7 @@ export async function reviewData(documentation: string, paths: string[], sourceF
 
 type Claim = { id: "BUGS" | "SPEC_REQUIREMENTS"; quote: string; explanation: string; file?: { path: string; content: string } };
 
-async function bugClaims(sourceFiles: { path: string; content: string }[]): Promise<Claim[]> {
+async function bugClaims(sourceFiles: { path: string; content: string }[], abortSignal?: AbortSignal): Promise<Claim[]> {
   const candidates = sourceFiles
     .filter(({ path, content }) => isBaseCode(path) && content.length > 300)
     .sort((a, b) => b.content.length - a.content.length)
@@ -179,6 +184,7 @@ async function bugClaims(sourceFiles: { path: string; content: string }[]): Prom
       candidates.map(async (file) => {
         const { bugs } = (await ask<{ bugs: { quote: string; explanation: string }[] }>({
           model: reviewModel,
+          abortSignal,
           system: bugPrompt,
           content: `<file path="${file.path}">\n${truncate(file.content, codeFileCharacterLimit)}\n</file>`,
           schema: objectSchema({
@@ -194,7 +200,7 @@ async function bugClaims(sourceFiles: { path: string; content: string }[]): Prom
   ).flat();
 }
 
-async function assignmentClaims(assignment: string, documentation: string, sourceFiles: { path: string; content: string }[]): Promise<Claim[]> {
+async function assignmentClaims(assignment: string, documentation: string, sourceFiles: { path: string; content: string }[], abortSignal?: AbortSignal): Promise<Claim[]> {
   let budget = codeCharacterLimit;
   const code = sourceFiles.flatMap((file) => {
     if (budget <= 0) return [];
@@ -204,6 +210,7 @@ async function assignmentClaims(assignment: string, documentation: string, sourc
   });
   const { findings } = (await ask<{ findings: { note: string; file: string; snippet: string }[] }>({
     model: reviewModel,
+    abortSignal,
     system: prompt,
     content: `<criteria>\nSPEC_REQUIREMENTS: ${criteria.SPEC_REQUIREMENTS.detects}\n</criteria>\n\n<assignment>\n${assignment}\n</assignment>\n\n<documentation>\n${documentation}\n</documentation>\n\n<code>\n${codebaseToString(code, 0)}\n</code>`,
     schema: objectSchema({
@@ -217,13 +224,14 @@ async function assignmentClaims(assignment: string, documentation: string, sourc
     .map(({ note, file, snippet }) => ({ id: "SPEC_REQUIREMENTS" as const, quote: snippet, explanation: note, file: sourceFiles.find(({ path }) => path === file) }));
 }
 
-async function verifyClaims(claims: Claim[], documentation: string, assignment?: string): Promise<Evidence[]> {
+async function verifyClaims(claims: Claim[], documentation: string, assignment?: string, abortSignal?: AbortSignal): Promise<Evidence[]> {
   const batch = [...claims.filter(({ id }) => id === "SPEC_REQUIREMENTS"), ...claims.filter(({ id }) => id === "BUGS")].slice(0, verifiedClaimLimit);
   if (!batch.length) return [];
   const involved = [...new Map(batch.flatMap(({ file }) => (file ? [[file.path, file] as const] : []))).values()];
   const perFile = Math.floor(verifyFileCharacterLimit / Math.max(1, involved.length));
   const { verdicts } = (await ask<{ verdicts: { claim: number; confirmed: boolean; explanation: string }[] }>({
     model: verifyModel,
+    abortSignal,
     system: verifyPrompt,
     content: `${assignment ? `<assignment>\n${truncate(assignment, 8000)}\n</assignment>\n\n` : ""}<documentation>\n${truncate(documentation, 12000)}\n</documentation>\n\n${involved
       .map((file) => `<file path="${file.path}">\n${truncate(file.content, perFile)}\n</file>`)
@@ -245,13 +253,14 @@ async function verifyClaims(claims: Claim[], documentation: string, assignment?:
   });
 }
 
-async function ask<T>({ model, system, content, schema }: { model: string; system: string; content: string; schema: Record<string, unknown> }): Promise<T | undefined> {
+async function ask<T>({ model, system, content, schema, abortSignal }: { model: string; system: string; content: string; schema: Record<string, unknown>; abortSignal?: AbortSignal }): Promise<T | undefined> {
   try {
     const { output } = await generateText({
       model,
       instructions: system,
       prompt: content,
       maxOutputTokens: 4000,
+      abortSignal,
       output: Output.object({ schema: jsonSchema<T>(schema) }),
       providerOptions: { anthropic: { effort: model === verifyModel ? "medium" : "low" } },
     });
