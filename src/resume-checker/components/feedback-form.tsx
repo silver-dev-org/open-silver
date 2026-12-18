@@ -1,3 +1,4 @@
+import { MAX_FEEDBACK_DESCRIPTION_LENGTH } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { useFormState } from "@/resume-checker/hooks/form-context";
 import { FormState } from "@/resume-checker/types";
@@ -108,6 +109,7 @@ export function FeedbackForm({
             aria-label="Descripción"
             id="description"
             name="description"
+            maxLength={MAX_FEEDBACK_DESCRIPTION_LENGTH}
             placeholder="Una descripción breve..."
             className="w-full mb-4 rounded p-2 border border-gray-400 bg-white/10"
             rows={10}

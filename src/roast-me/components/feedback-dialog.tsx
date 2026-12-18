@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_FEEDBACK_DESCRIPTION_LENGTH } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -133,7 +134,7 @@ export function FeedbackDialog({
                 <FormItem>
                   <FormLabel>Description</FormLabel>
                   <FormControl>
-                    <Textarea {...field} />
+                    <Textarea maxLength={MAX_FEEDBACK_DESCRIPTION_LENGTH} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

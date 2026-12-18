@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_FEEDBACK_DESCRIPTION_LENGTH } from "@/lib/constants";
 import { MAX_SNAPSHOT_LENGTH } from "./constants";
 
 export const setupAnalysisSchema = z.object({
@@ -33,5 +34,5 @@ export const feedbackRequestSchema = z.object({
   snapshot: snapshotSchema.nullish(),
   analysis: setupAnalysisSchema,
   isUnhinged: z.boolean(),
-  description: z.string().trim().min(1).max(5000),
+  description: z.string().trim().min(1).max(MAX_FEEDBACK_DESCRIPTION_LENGTH),
 });

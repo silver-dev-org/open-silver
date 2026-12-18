@@ -6,3 +6,5 @@ export const ORDINAL_SUFFIXES: Record<Intl.LDMLPluralRule, string> = {
   zero: "th",
   many: "th",
 };
+
+export const MAX_FEEDBACK_DESCRIPTION_LENGTH = 5000;
