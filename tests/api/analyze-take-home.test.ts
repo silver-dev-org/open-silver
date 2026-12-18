@@ -16,6 +16,10 @@ vi.mock("@/lib/github", () => ({
   getFileContent: vi.fn(),
 }));
 vi.mock("@/takehome-checker", () => ({ analyzeTakeHome: vi.fn() }));
+vi.mock("@/lib/github-installations", () => ({
+  installationsCookieName: "installations",
+  verifiedInstallations: () => [1],
+}));
 
 const readme = `# Store\n\n${"A small store with a cart and checkout. ".repeat(6)}`;
 
@@ -38,7 +42,7 @@ function response() {
 
 async function call() {
   const res = response();
-  await handler({} as NextApiRequest, res);
+  await handler({ cookies: {} } as unknown as NextApiRequest, res);
   return res as unknown as { status: number; body: unknown };
 }
 
