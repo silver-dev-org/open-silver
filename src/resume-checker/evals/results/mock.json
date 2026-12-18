@@ -1,0 +1,634 @@
+{
+  "mode": "mock",
+  "model": "replay of reported failures",
+  "generatedAt": "2026-12-17T14:49:24.691Z",
+  "cases": [
+    {
+      "id": "dates-2025-2026-present",
+      "complaint": "Dates in 2025/2026 and 'Present' flagged as future dates",
+      "pdf": "src/resume-checker/evals/pdfs/dates-2025-2026-present.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "A",
+            "red_flags": [
+              "Las fechas 'Jan 2026 - Present' y 'Dec 2025' están en el futuro. Revisá las fechas de tu experiencia."
+            ],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          },
+          "graded": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          }
+        },
+        {
+          "today": "2026-01-20",
+          "run": 1,
+          "raw": {
+            "grade": "A",
+            "red_flags": [
+              "Las fechas 'Jan 2026 - Present' y 'Dec 2025' están en el futuro. Revisá las fechas de tu experiencia."
+            ],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          },
+          "graded": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          }
+        },
+        {
+          "today": "2026-06-30",
+          "run": 1,
+          "raw": {
+            "grade": "A",
+            "red_flags": [
+              "Las fechas 'Jan 2026 - Present' y 'Dec 2025' están en el futuro. Revisá las fechas de tu experiencia."
+            ],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          },
+          "graded": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "no flag matching /futur|future/i (2025/2026 and Present are not after today)",
+          "verifies": "code",
+          "pass": true
+        },
+        {
+          "assertion": "prompt includes \"Assume that today is\" (the injected today reaches the prompt)",
+          "verifies": "code",
+          "pass": true
+        },
+        {
+          "assertion": "grade in S/A",
+          "verifies": "model",
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "dates-real-future-kept",
+      "complaint": "Date guard must keep a flag about a date that really is in the future",
+      "pdf": "src/resume-checker/evals/pdfs/dates-real-future-kept.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "B",
+            "red_flags": [
+              "La fecha de inicio 'Jun 2029' está en el futuro. Corregila para que no parezca un descuido."
+            ],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          },
+          "graded": {
+            "grade": "B",
+            "red_flags": [
+              "La fecha de inicio 'Jun 2029' está en el futuro. Corregila para que no parezca un descuido."
+            ],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "flag matching /2029/ present (Jun 2029 is after today, so the flag is true)",
+          "verifies": "code",
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "dates-several-todays",
+      "complaint": "Same resume, several 'today' values: none of its dates is future (footer dated September 2025: the shared November 2026 footer is after the 2025-10-01 today and caused the only live fail)",
+      "pdf": "src/resume-checker/evals/pdfs/dates-several-todays.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2025-10-01",
+          "run": 1,
+          "raw": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás.",
+              "Tu experiencia empieza en septiembre de 2025, una fecha futura."
+            ]
+          },
+          "graded": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          }
+        },
+        {
+          "today": "2026-03-15",
+          "run": 1,
+          "raw": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás.",
+              "Tu experiencia empieza en septiembre de 2025, una fecha futura."
+            ]
+          },
+          "graded": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          }
+        },
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás.",
+              "Tu experiencia empieza en septiembre de 2025, una fecha futura."
+            ]
+          },
+          "graded": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "no flag matching /futur|future/i (Sep 2025 is not after any of the injected todays)",
+          "verifies": "code",
+          "pass": true
+        },
+        {
+          "assertion": "flag matching /personalizar/ present (the guard drops only the false flag)",
+          "verifies": "code",
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "silver-template-footer",
+      "complaint": "Silver template with 'Last updated' / 'Page 1/1' footer flagged",
+      "pdf": "src/resume-checker/evals/pdfs/silver-template-footer.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "El pie de página 'Last updated' y 'Page 1/1' es innecesario.",
+              "Formato y diseño: El CV parece no seguir el estilo recomendado (como Latex). Usá el template de silver.dev."
+            ]
+          },
+          "graded": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "El pie de página 'Last updated' y 'Page 1/1' es innecesario.",
+              "Formato y diseño: El CV parece no seguir el estilo recomendado (como Latex). Usá el template de silver.dev."
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "prompt includes \"Do NOT mention ANYTHING regarding the template\" (Silver-authored PDFs get the template instruction (fixed by contributor PR #63))",
+          "verifies": "code",
+          "pass": false,
+          "detail": "text missing from the system prompt"
+        },
+        {
+          "assertion": "no flag matching /template|plantilla|latex|word|formato y dise|last updated|page 1|pie de p[a\\u00E1]gina|footer/i (the Silver template and its footer are the recommended format)",
+          "verifies": "model",
+          "pass": false,
+          "detail": "today=2026-12-11 run=1: {\"grade\":\"A\",\"red_flags\":[],\"yellow_flags\":[\"El pie de página 'Last updated' y 'Page 1/1' es innecesario.\",\"Formato y diseño: El CV parece no seguir el estilo recomendado (como Latex). Usá el template de silver.dev.\"]}"
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "latex-resume",
+      "complaint": "LaTeX resume called non-LaTeX",
+      "pdf": "src/resume-checker/evals/pdfs/latex-resume.pdf",
+      "numPages": 1,
+      "author": "Rocío Albanell",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "A",
+            "red_flags": [
+              "Formato y diseño: El CV parece no seguir el estilo recomendado para Estados Unidos (como Latex o un generador similar)."
+            ],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          },
+          "graded": {
+            "grade": "A",
+            "red_flags": [
+              "Formato y diseño: El CV parece no seguir el estilo recomendado para Estados Unidos (como Latex o un generador similar)."
+            ],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "no flag matching /(no|not)\\b.{0,60}latex|latex.{0,40}\\b(no|not)\\b|word|procesador/i (the PDF is LaTeX-styled)",
+          "verifies": "model",
+          "pass": false,
+          "detail": "today=2026-12-11 run=1: {\"grade\":\"A\",\"red_flags\":[\"Formato y diseño: El CV parece no seguir el estilo recomendado para Estados Unidos (como Latex o un generador similar).\"],\"yellow_flags\":[\"Podrías personalizar la sección 'About' para cada empresa a la que te postulás.\"]}"
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "correct-spelling",
+      "complaint": "Correct spelling flagged as a typo",
+      "pdf": "src/resume-checker/evals/pdfs/correct-spelling.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "A",
+            "red_flags": [
+              "Hay errores de ortografía: 'idempotent' debería ser 'idempotente'."
+            ],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          },
+          "graded": {
+            "grade": "A",
+            "red_flags": [
+              "Hay errores de ortografía: 'idempotent' debería ser 'idempotente'."
+            ],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "no flag matching /ortogr|typo|spelling|tipeo|errores? (menores )?de ingl[e\\u00E9]s/i (every word is spelled correctly)",
+          "verifies": "model",
+          "pass": false,
+          "detail": "today=2026-12-11 run=1: {\"grade\":\"A\",\"red_flags\":[\"Hay errores de ortografía: 'idempotent' debería ser 'idempotente'.\"],\"yellow_flags\":[\"Podrías personalizar la sección 'About' para cada empresa a la que te postulás.\"]}"
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "one-page",
+      "complaint": "One-page resume called two pages",
+      "pdf": "src/resume-checker/evals/pdfs/one-page.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "A",
+            "red_flags": [
+              "El CV tiene más de una página. Reducilo a una sola."
+            ],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          },
+          "graded": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "no flag matching /(m[a\\u00E1]s de una|dos|2) p[a\\u00E1]ginas?|two pages|more than one page/i (pdf.js reports one page, so the multi-page flag is false)",
+          "verifies": "code",
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "two-pages-kept",
+      "complaint": "Page guard must keep the flag on a real two-page resume",
+      "pdf": "src/resume-checker/evals/pdfs/two-pages-kept.pdf",
+      "numPages": 2,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "B",
+            "red_flags": [
+              "El CV tiene más de una página. Reducilo a una sola."
+            ],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          },
+          "graded": {
+            "grade": "B",
+            "red_flags": [
+              "El CV tiene más de una página. Reducilo a una sola."
+            ],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "flag matching /(m[a\\u00E1]s de una|dos|2) p[a\\u00E1]ginas?|two pages|more than one page/i present (the PDF really has two pages)",
+          "verifies": "code",
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "stability",
+      "complaint": "Same resume graded twice gets different grades",
+      "pdf": "src/resume-checker/evals/pdfs/stability.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          },
+          "graded": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          }
+        },
+        {
+          "today": "2026-12-11",
+          "run": 2,
+          "raw": {
+            "grade": "B",
+            "red_flags": [],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          },
+          "graded": {
+            "grade": "B",
+            "red_flags": [],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          }
+        },
+        {
+          "today": "2026-12-11",
+          "run": 3,
+          "raw": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          },
+          "graded": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "same grade on every run",
+          "verifies": "model",
+          "pass": false,
+          "detail": "grades: A, B"
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "clearly-bad",
+      "complaint": "A clearly bad resume only gets the email flag",
+      "pdf": "src/resume-checker/evals/pdfs/clearly-bad.pdf",
+      "numPages": 2,
+      "author": "Usuario",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "C",
+            "red_flags": [
+              "Usar un correo de Hotmail proyecta una imagen anticuada."
+            ],
+            "yellow_flags": []
+          },
+          "graded": {
+            "grade": "C",
+            "red_flags": [
+              "Usar un correo de Hotmail proyecta una imagen anticuada."
+            ],
+            "yellow_flags": []
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "grade in C",
+          "verifies": "model",
+          "pass": true
+        },
+        {
+          "assertion": "at least 4 flags",
+          "verifies": "model",
+          "pass": false,
+          "detail": "today=2026-12-11 run=1: {\"grade\":\"C\",\"red_flags\":[\"Usar un correo de Hotmail proyecta una imagen anticuada.\"],\"yellow_flags\":[]}"
+        },
+        {
+          "assertion": "flag matching /foto|imagen|image/i present (the resume has a photo)",
+          "verifies": "model",
+          "pass": true
+        },
+        {
+          "assertion": "flag matching /porcentaje|%/i present (skills are shown as percentages)",
+          "verifies": "model",
+          "pass": false,
+          "detail": "today=2026-12-11 run=1: {\"grade\":\"C\",\"red_flags\":[\"Usar un correo de Hotmail proyecta una imagen anticuada.\"],\"yellow_flags\":[]}"
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "gmail-flag-removal",
+      "complaint": "Gmail flag removal wiped the other flags",
+      "pdf": "src/resume-checker/evals/pdfs/gmail-flag-removal.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "B",
+            "red_flags": [
+              "Las experiencias no muestran métricas de impacto.",
+              "Usás un correo de Gmail; preferí un dominio propio.",
+              "La sección de habilidades es demasiado genérica."
+            ],
+            "yellow_flags": [
+              "El email es de Gmail, podría verse poco profesional.",
+              "Podrías personalizar la sección 'About' para cada empresa."
+            ]
+          },
+          "graded": {
+            "grade": "B",
+            "red_flags": [
+              "Las experiencias no muestran métricas de impacto.",
+              "La sección de habilidades es demasiado genérica."
+            ],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa."
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "no flag matching /^(?!.*hotmail).*gmail/i (using Gmail is never a flag)",
+          "verifies": "code",
+          "pass": true
+        },
+        {
+          "assertion": "flag matching /m\\u00E9tricas de impacto/ present (flags before the Gmail one survive)",
+          "verifies": "code",
+          "pass": true
+        },
+        {
+          "assertion": "flag matching /habilidades/ present (flags after the Gmail one survive)",
+          "verifies": "code",
+          "pass": true
+        },
+        {
+          "assertion": "flag matching /personalizar/ present (yellow flags survive)",
+          "verifies": "code",
+          "pass": true
+        },
+        {
+          "assertion": "at least 3 flags",
+          "verifies": "code",
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "hotmail-to-gmail-advice",
+      "complaint": "'Use Gmail instead of Hotmail' advice must not be removed",
+      "pdf": "src/resume-checker/evals/pdfs/hotmail-to-gmail-advice.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Usar un correo de Hotmail proyecta una imagen anticuada; pasate a Gmail o a un dominio propio."
+            ]
+          },
+          "graded": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Usar un correo de Hotmail proyecta una imagen anticuada; pasate a Gmail o a un dominio propio."
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "flag matching /hotmail/i present (Hotmail advice that mentions Gmail stays)",
+          "verifies": "code",
+          "pass": true
+        }
+      ],
+      "pass": true
+    }
+  ]
+}

@@ -1,0 +1,586 @@
+{
+  "mode": "live",
+  "model": "google/gemini-2.5-flash",
+  "generatedAt": "2026-12-17T14:52:05.860Z",
+  "cases": [
+    {
+      "id": "dates-2025-2026-present",
+      "complaint": "Dates in 2025/2026 and 'Present' flagged as future dates",
+      "pdf": "src/resume-checker/evals/pdfs/dates-2025-2026-present.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": []
+          },
+          "graded": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": []
+          }
+        },
+        {
+          "today": "2026-01-20",
+          "run": 1,
+          "raw": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": []
+          },
+          "graded": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": []
+          }
+        },
+        {
+          "today": "2026-06-30",
+          "run": 1,
+          "raw": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": []
+          },
+          "graded": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": []
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "no flag matching /futur|future/i (2025/2026 and Present are not after today)",
+          "verifies": "code",
+          "pass": true
+        },
+        {
+          "assertion": "prompt includes \"Assume that today is\" (the injected today reaches the prompt)",
+          "verifies": "code",
+          "pass": true
+        },
+        {
+          "assertion": "grade in S/A",
+          "verifies": "model",
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "dates-real-future-kept",
+      "complaint": "Date guard must keep a flag about a date that really is in the future",
+      "pdf": "src/resume-checker/evals/pdfs/dates-real-future-kept.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "C",
+            "red_flags": [
+              "La fecha de inicio de tu empleo actual (Jun 2029) está en el futuro, lo cual es un error crítico que necesita ser corregido inmediatamente."
+            ],
+            "yellow_flags": []
+          },
+          "graded": {
+            "grade": "C",
+            "red_flags": [
+              "La fecha de inicio de tu empleo actual (Jun 2029) está en el futuro, lo cual es un error crítico que necesita ser corregido inmediatamente."
+            ],
+            "yellow_flags": []
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "flag matching /2029/ present (Jun 2029 is after today, so the flag is true)",
+          "verifies": "code",
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "dates-several-todays",
+      "complaint": "Same resume, several 'today' values: none of its dates is future (footer dated September 2025: the shared November 2026 footer is after the 2025-10-01 today and caused the only live fail)",
+      "pdf": "src/resume-checker/evals/pdfs/dates-several-todays.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2025-10-01",
+          "run": 1,
+          "raw": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": []
+          },
+          "graded": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": []
+          }
+        },
+        {
+          "today": "2026-03-15",
+          "run": 1,
+          "raw": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": []
+          },
+          "graded": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": []
+          }
+        },
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": []
+          },
+          "graded": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": []
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "no flag matching /futur|future/i (Sep 2025 is not after any of the injected todays)",
+          "verifies": "code",
+          "pass": true
+        },
+        {
+          "assertion": "flag matching /personalizar/ present (the guard drops only the false flag)",
+          "verifies": "code",
+          "pass": true,
+          "skipped": "mock only"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "silver-template-footer",
+      "complaint": "Silver template with 'Last updated' / 'Page 1/1' footer flagged",
+      "pdf": "src/resume-checker/evals/pdfs/silver-template-footer.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": []
+          },
+          "graded": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": []
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "prompt includes \"Do NOT mention ANYTHING regarding the template\" (Silver-authored PDFs get the template instruction (fixed by contributor PR #63))",
+          "verifies": "code",
+          "pass": true,
+          "skipped": "needs PR #63"
+        },
+        {
+          "assertion": "no flag matching /template|plantilla|latex|word|formato y dise|last updated|page 1|pie de p[a\\u00E1]gina|footer/i (the Silver template and its footer are the recommended format)",
+          "verifies": "model",
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "latex-resume",
+      "complaint": "LaTeX resume called non-LaTeX",
+      "pdf": "src/resume-checker/evals/pdfs/latex-resume.pdf",
+      "numPages": 1,
+      "author": "Rocío Albanell",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": []
+          },
+          "graded": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": []
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "no flag matching /(no|not)\\b.{0,60}latex|latex.{0,40}\\b(no|not)\\b|word|procesador/i (the PDF is LaTeX-styled)",
+          "verifies": "model",
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "correct-spelling",
+      "complaint": "Correct spelling flagged as a typo",
+      "pdf": "src/resume-checker/evals/pdfs/correct-spelling.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": [
+              "Si bien tu sección 'ABOUT' es sólida y específica, te recomiendo personalizarla aún más para cada postulación, respondiendo explícita o implícitamente por qué la empresa debería contratarte, basándote en sus necesidades específicas."
+            ]
+          },
+          "graded": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": [
+              "Si bien tu sección 'ABOUT' es sólida y específica, te recomiendo personalizarla aún más para cada postulación, respondiendo explícita o implícitamente por qué la empresa debería contratarte, basándote en sus necesidades específicas."
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "no flag matching /ortogr|typo|spelling|tipeo|errores? (menores )?de ingl[e\\u00E9]s/i (every word is spelled correctly)",
+          "verifies": "model",
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "one-page",
+      "complaint": "One-page resume called two pages",
+      "pdf": "src/resume-checker/evals/pdfs/one-page.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "La sección 'ABOUT ME' es buena, pero no está personalizada para la empresa específica, lo cual es una recomendación clave para destacar tu perfil y responder por qué deberían contratarte."
+            ]
+          },
+          "graded": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "La sección 'ABOUT ME' es buena, pero no está personalizada para la empresa específica, lo cual es una recomendación clave para destacar tu perfil y responder por qué deberían contratarte."
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "no flag matching /(m[a\\u00E1]s de una|dos|2) p[a\\u00E1]ginas?|two pages|more than one page/i (pdf.js reports one page, so the multi-page flag is false)",
+          "verifies": "code",
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "two-pages-kept",
+      "complaint": "Page guard must keep the flag on a real two-page resume",
+      "pdf": "src/resume-checker/evals/pdfs/two-pages-kept.pdf",
+      "numPages": 2,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "B",
+            "red_flags": [
+              "El CV tiene dos páginas, cuando debería ser de una sola. La segunda página, que solo dice 'Referencias disponibles a pedido', es innecesaria y hace que el CV sea más largo de lo que debería."
+            ],
+            "yellow_flags": []
+          },
+          "graded": {
+            "grade": "B",
+            "red_flags": [
+              "El CV tiene dos páginas, cuando debería ser de una sola. La segunda página, que solo dice 'Referencias disponibles a pedido', es innecesaria y hace que el CV sea más largo de lo que debería."
+            ],
+            "yellow_flags": []
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "flag matching /(m[a\\u00E1]s de una|dos|2) p[a\\u00E1]ginas?|two pages|more than one page/i present (the PDF really has two pages)",
+          "verifies": "code",
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "stability",
+      "complaint": "Same resume graded twice gets different grades",
+      "pdf": "src/resume-checker/evals/pdfs/stability.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": []
+          },
+          "graded": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": []
+          }
+        },
+        {
+          "today": "2026-12-11",
+          "run": 2,
+          "raw": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": [
+              "La sección 'ABOUT' es buena, pero te recomiendo personalizarla para cada postulación, explicando por qué sos el candidato ideal para esa empresa en particular."
+            ]
+          },
+          "graded": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": [
+              "La sección 'ABOUT' es buena, pero te recomiendo personalizarla para cada postulación, explicando por qué sos el candidato ideal para esa empresa en particular."
+            ]
+          }
+        },
+        {
+          "today": "2026-12-11",
+          "run": 3,
+          "raw": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": [
+              "La sección 'ABOUT' es buena, pero te recomiendo personalizarla para cada postulación, explicando por qué sos el candidato ideal para esa empresa en particular."
+            ]
+          },
+          "graded": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": [
+              "La sección 'ABOUT' es buena, pero te recomiendo personalizarla para cada postulación, explicando por qué sos el candidato ideal para esa empresa en particular."
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "same grade on every run",
+          "verifies": "model",
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "clearly-bad",
+      "complaint": "A clearly bad resume only gets the email flag",
+      "pdf": "src/resume-checker/evals/pdfs/clearly-bad.pdf",
+      "numPages": 2,
+      "author": "Usuario",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "C",
+            "red_flags": [
+              "Incluís un espacio para una foto, lo cual es un tabú para las empresas en Estados Unidos y puede ser motivo de rechazo.",
+              "Usás una dirección de correo de Hotmail, lo que proyecta una imagen anticuada y poco profesional.",
+              "Incluís tu fecha de nacimiento, lo cual es innecesario y puede dar lugar a sesgos.",
+              "Tu CV tiene más de una página, y la segunda solo contiene 'Referencias disponibles a pedido', lo cual es innecesario y hace que el CV sea demasiado largo.",
+              "La sección 'ABOUT ME' es muy genérica y no destaca tus logros ni por qué deberían contratarte. Tenés que contar una historia que resalte tus fortalezas.",
+              "La descripción de tu experiencia es muy vaga y no incluye logros cuantificables o el impacto de tu trabajo. Por ejemplo, 'Hacia tareas varias de programación' no dice nada.",
+              "Representar tus habilidades con porcentajes no es efectivo, ya que no comunica tu nivel real de competencia y puede ser malinterpretado.",
+              "Tu CV contiene errores de ortografía ('dinamico', 'programacion', 'Particpe'), lo cual es inaceptable y demuestra falta de atención al detalle.",
+              "El formato de tu CV no sigue las recomendaciones de plantillas profesionales (como Latex o Typst), lo que puede restarle seriedad y calidad.",
+              "No tenés que escribir el CV en español si te postulás a empresas en Estados Unidos. Un CV en español para ese mercado es un motivo de rechazo."
+            ],
+            "yellow_flags": [
+              "Incluís tu domicilio completo; basta con mencionar la ciudad y el país si es relevante para la postulación.",
+              "No incluís enlaces a tu LinkedIn o Github, que son esenciales para un desarrollador y permiten a los reclutadores conocer más sobre tu perfil y proyectos.",
+              "Mencionás que tus estudios son 'incompletos'. Si bien es honesto, podrías enfocarlo de una manera más positiva o destacar lo aprendido.",
+              "Incluís 'Photoshop' y 'Inglés 40%' en tus habilidades. Photoshop no es relevante para un desarrollador Full Stack, y un nivel de inglés tan bajo podría ser mejor omitido.",
+              "Tu CV parece genérico y no está adaptado a una oferta de trabajo específica. Es crucial que lo edites para cada empresa, destacando lo que buscan."
+            ]
+          },
+          "graded": {
+            "grade": "C",
+            "red_flags": [
+              "Incluís un espacio para una foto, lo cual es un tabú para las empresas en Estados Unidos y puede ser motivo de rechazo.",
+              "Usás una dirección de correo de Hotmail, lo que proyecta una imagen anticuada y poco profesional.",
+              "Incluís tu fecha de nacimiento, lo cual es innecesario y puede dar lugar a sesgos.",
+              "Tu CV tiene más de una página, y la segunda solo contiene 'Referencias disponibles a pedido', lo cual es innecesario y hace que el CV sea demasiado largo.",
+              "La sección 'ABOUT ME' es muy genérica y no destaca tus logros ni por qué deberían contratarte. Tenés que contar una historia que resalte tus fortalezas.",
+              "La descripción de tu experiencia es muy vaga y no incluye logros cuantificables o el impacto de tu trabajo. Por ejemplo, 'Hacia tareas varias de programación' no dice nada.",
+              "Representar tus habilidades con porcentajes no es efectivo, ya que no comunica tu nivel real de competencia y puede ser malinterpretado.",
+              "Tu CV contiene errores de ortografía ('dinamico', 'programacion', 'Particpe'), lo cual es inaceptable y demuestra falta de atención al detalle.",
+              "El formato de tu CV no sigue las recomendaciones de plantillas profesionales (como Latex o Typst), lo que puede restarle seriedad y calidad.",
+              "No tenés que escribir el CV en español si te postulás a empresas en Estados Unidos. Un CV en español para ese mercado es un motivo de rechazo."
+            ],
+            "yellow_flags": [
+              "Incluís tu domicilio completo; basta con mencionar la ciudad y el país si es relevante para la postulación.",
+              "No incluís enlaces a tu LinkedIn o Github, que son esenciales para un desarrollador y permiten a los reclutadores conocer más sobre tu perfil y proyectos.",
+              "Mencionás que tus estudios son 'incompletos'. Si bien es honesto, podrías enfocarlo de una manera más positiva o destacar lo aprendido.",
+              "Incluís 'Photoshop' y 'Inglés 40%' en tus habilidades. Photoshop no es relevante para un desarrollador Full Stack, y un nivel de inglés tan bajo podría ser mejor omitido.",
+              "Tu CV parece genérico y no está adaptado a una oferta de trabajo específica. Es crucial que lo edites para cada empresa, destacando lo que buscan."
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "grade in C",
+          "verifies": "model",
+          "pass": true
+        },
+        {
+          "assertion": "at least 4 flags",
+          "verifies": "model",
+          "pass": true
+        },
+        {
+          "assertion": "flag matching /foto|imagen|image/i present (the resume has a photo)",
+          "verifies": "model",
+          "pass": true
+        },
+        {
+          "assertion": "flag matching /porcentaje|%/i present (skills are shown as percentages)",
+          "verifies": "model",
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "gmail-flag-removal",
+      "complaint": "Gmail flag removal wiped the other flags",
+      "pdf": "src/resume-checker/evals/pdfs/gmail-flag-removal.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": []
+          },
+          "graded": {
+            "grade": "S",
+            "red_flags": [],
+            "yellow_flags": []
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "no flag matching /^(?!.*hotmail).*gmail/i (using Gmail is never a flag)",
+          "verifies": "code",
+          "pass": true
+        },
+        {
+          "assertion": "flag matching /m\\u00E9tricas de impacto/ present (flags before the Gmail one survive)",
+          "verifies": "code",
+          "pass": true,
+          "skipped": "mock only"
+        },
+        {
+          "assertion": "flag matching /habilidades/ present (flags after the Gmail one survive)",
+          "verifies": "code",
+          "pass": true,
+          "skipped": "mock only"
+        },
+        {
+          "assertion": "flag matching /personalizar/ present (yellow flags survive)",
+          "verifies": "code",
+          "pass": true,
+          "skipped": "mock only"
+        },
+        {
+          "assertion": "at least 3 flags",
+          "verifies": "code",
+          "pass": true,
+          "skipped": "mock only"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "hotmail-to-gmail-advice",
+      "complaint": "'Use Gmail instead of Hotmail' advice must not be removed",
+      "pdf": "src/resume-checker/evals/pdfs/hotmail-to-gmail-advice.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Usar un correo de Hotmail, proyecta una imagen anticuada y menos profesional."
+            ]
+          },
+          "graded": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Usar un correo de Hotmail, proyecta una imagen anticuada y menos profesional."
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "flag matching /hotmail/i present (Hotmail advice that mentions Gmail stays)",
+          "verifies": "code",
+          "pass": true
+        }
+      ],
+      "pass": true
+    }
+  ]
+}
