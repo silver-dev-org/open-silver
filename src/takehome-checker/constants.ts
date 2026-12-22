@@ -53,6 +53,9 @@ export const processableFileExtensions = [
 
 export const repoTextFilePattern = /\.(md|txt|rst|json|ya?ml|toml|ini|cfg|lock)$|(^|\/)(\.env[^/]*|[^/]*\.env\.[^/]+|Makefile|Dockerfile[^/]*|Procfile|Gemfile|\.gitignore|\.dockerignore|requirements[^/]*\.txt)$/i;
 export const repoFileLimit = 400;
+export const repoFetchConcurrency = 10;
+export const repoFetchTimeoutMs = 30_000;
+export const analysisTimeoutMs = 80_000;
 
 export const loadingMessages = [
   "Initializing AI thought process",

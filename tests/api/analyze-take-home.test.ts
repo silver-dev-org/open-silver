@@ -130,4 +130,67 @@ describe("/api/analyze-take-home", () => {
       error: { name: "Error", message: "boom", stack: expect.any(String) },
     });
   });
+
+  it("answers 504 when the analysis runs past its deadline", async () => {
+    const reason = new DOMException("timed out", "TimeoutError");
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort(reason));
+    vi.mocked(analyzeTakeHome).mockImplementation(async ({ abortSignal }) => {
+      throw abortSignal?.reason ?? new Error("no deadline");
+    });
+
+    const res = await call();
+
+    expect(res.status).toBe(504);
+    expect(loggedLine("warn")).toMatchObject({ outcome: "timeout" });
+  });
+
+  it("fetches at most 10 repo files at a time", async () => {
+    vi.mocked(getRepoFilePaths).mockResolvedValue([
+      { path: "README.md", size: readme.length },
+      ...Array.from({ length: 50 }, (_, i) => ({ path: `src/f${i}.ts`, size: 20 })),
+    ]);
+    let inFlight = 0;
+    let peak = 0;
+    vi.mocked(getFileContent).mockImplementation(async (_, __, path) => {
+      peak = Math.max(peak, ++inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      inFlight--;
+      return path === "README.md" ? readme : "export const a = 1;";
+    });
+    vi.mocked(analyzeTakeHome).mockResolvedValue({
+      rubric: "fullstack",
+      findings: [],
+      passed: [],
+    } as unknown as Awaited<ReturnType<typeof analyzeTakeHome>>);
+
+    const res = await call();
+
+    expect(res.status).toBe(200);
+    expect(getFileContent).toHaveBeenCalledTimes(51);
+    expect(peak).toBeLessThanOrEqual(10);
+  });
+
+  it("bounds the GitHub fetch and starts the model deadline after it", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    vi.mocked(analyzeTakeHome).mockImplementation(async () => {
+      expect(timeout).toHaveBeenCalledTimes(2);
+      return { rubric: "fullstack", findings: [], passed: [] } as unknown as Awaited<
+        ReturnType<typeof analyzeTakeHome>
+      >;
+    });
+    vi.mocked(getFileContent).mockImplementation(async (_, __, path) => {
+      expect(timeout).toHaveBeenCalledTimes(1);
+      return path === "README.md" ? readme : "export const a = 1;";
+    });
+
+    const res = await call();
+
+    expect(res.status).toBe(200);
+    const fetchSignal = timeout.mock.results[0].value;
+    expect(vi.mocked(getRepoFilePaths).mock.calls[0][3]).toBe(fetchSignal);
+    expect(vi.mocked(getFileContent).mock.calls[0][4]).toBe(fetchSignal);
+    expect(vi.mocked(analyzeTakeHome).mock.calls[0][0].abortSignal).toBe(
+      timeout.mock.results[1].value,
+    );
+  });
 });

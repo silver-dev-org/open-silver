@@ -4,7 +4,7 @@ import {
   rubricPrompt,
   verifyModel,
 } from "@/takehome-checker/constants";
-import { classifyRubric, reviewDocs } from "@/takehome-checker";
+import { analyzeTakeHome, classifyRubric, reviewDocs } from "@/takehome-checker";
 import { generateText } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -113,5 +113,26 @@ describe("take-home checker model calls", () => {
     await expect(classifyRubric(undefined, "# Todo", [])).rejects.toThrow(
       "could not parse",
     );
+  });
+
+  it("passes one deadline to every model call of an analysis", async () => {
+    vi.mocked(generateText).mockResolvedValue({ output: undefined } as never);
+    const abortSignal = new AbortController().signal;
+    const code = `export function checkout(cart) {\n${"  cart.total += 1;\n".repeat(30)}}`;
+
+    await analyzeTakeHome({
+      takeHome: { docs: "# Store", code: [{ path: "src/cart.ts", content: code }] },
+      files: [
+        { path: "README.md", size: 7 },
+        { path: "src/cart.ts", size: code.length },
+      ],
+      readText: () => undefined,
+      assignment: "Build a store",
+      abortSignal,
+    });
+
+    const calls = vi.mocked(generateText).mock.calls;
+    expect(calls.length).toBeGreaterThan(1);
+    for (const [options] of calls) expect(options.abortSignal).toBe(abortSignal);
   });
 });
