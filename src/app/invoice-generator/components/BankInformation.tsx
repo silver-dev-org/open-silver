@@ -71,7 +71,11 @@ export function BankInformation({
                 <FormItem>
                   <FormLabel>Bank Name</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Enter bank name" />
+                    <Input
+                      {...field}
+                      className="max-sm:h-11"
+                      placeholder="Enter bank name"
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -88,6 +92,7 @@ export function BankInformation({
                   <FormControl>
                     <Input
                       {...field}
+                      className="max-sm:h-11"
                       placeholder="e.g., 456 Bank Street, Chicago IL 60601, United States"
                     />
                   </FormControl>
@@ -104,7 +109,11 @@ export function BankInformation({
                 <FormItem>
                   <FormLabel>Account Number</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Account number" />
+                    <Input
+                      {...field}
+                      className="max-sm:h-11"
+                      placeholder="Account number"
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -119,7 +128,11 @@ export function BankInformation({
                 <FormItem>
                   <FormLabel>Routing Number</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Routing number" />
+                    <Input
+                      {...field}
+                      className="max-sm:h-11"
+                      placeholder="Routing number"
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

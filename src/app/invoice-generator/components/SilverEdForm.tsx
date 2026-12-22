@@ -57,7 +57,7 @@ export function SilverEdForm({ control }: SilverEdFormProps) {
                 <FormLabel>Course</FormLabel>
                 <Select onValueChange={field.onChange} value={field.value}>
                   <FormControl>
-                    <SelectTrigger>
+                    <SelectTrigger className="max-sm:data-[size=default]:h-11">
                       <SelectValue placeholder="Select a course" />
                     </SelectTrigger>
                   </FormControl>
@@ -101,7 +101,7 @@ export function SilverEdForm({ control }: SilverEdFormProps) {
                         }}
                       />
                       <Upload className="w-5 h-5" />
-                      <span className="text-sm font-medium">
+                      <span className="text-sm font-medium max-sm:min-w-0 max-sm:break-all">
                         {fileName ||
                           selectedFile?.name ||
                           "Click to upload PDF"}
@@ -110,9 +110,9 @@ export function SilverEdForm({ control }: SilverEdFormProps) {
 
                     {(fileName || selectedFile) && (
                       <div className="flex items-center justify-between p-3 bg-accent rounded-lg">
-                        <div className="flex items-center gap-2">
-                          <File className="w-4 h-4 text-muted-foreground" />
-                          <span className="text-sm font-medium">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <File className="w-4 h-4 shrink-0 text-muted-foreground" />
+                          <span className="text-sm font-medium break-all">
                             {fileName || selectedFile?.name}
                           </span>
                         </div>
@@ -120,6 +120,7 @@ export function SilverEdForm({ control }: SilverEdFormProps) {
                           type="button"
                           variant="ghost"
                           size="sm"
+                          className="max-sm:size-11"
                           onClick={() => {
                             setFileName(null);
                             onChange(undefined);
@@ -148,6 +149,7 @@ export function SilverEdForm({ control }: SilverEdFormProps) {
                     type="number"
                     step="0.01"
                     placeholder="0.00"
+                    className="max-sm:h-11"
                   />
                 </FormControl>
                 <FormMessage />

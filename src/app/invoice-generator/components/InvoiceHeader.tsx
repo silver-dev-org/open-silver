@@ -56,7 +56,7 @@ export function InvoiceHeader({ control, invoiceNumber }: InvoiceHeaderProps) {
   return (
     <Card>
       <CardHeader>
-        <div className="flex justify-between items-start">
+        <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-start">
           <div>
             <CardTitle className="text-2xl font-bold">INVOICE</CardTitle>
             <p className="text-muted-foreground mt-2">
@@ -71,7 +71,7 @@ export function InvoiceHeader({ control, invoiceNumber }: InvoiceHeaderProps) {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-6 w-6 p-0 print:hidden"
+                    className="h-6 w-6 p-0 print:hidden max-sm:relative max-sm:before:absolute max-sm:before:-inset-2.5"
                   >
                     <Calendar className="h-4 w-4" />
                   </Button>
@@ -99,7 +99,7 @@ export function InvoiceHeader({ control, invoiceNumber }: InvoiceHeaderProps) {
               </Popover>
             </div>
           </div>
-          <div className="text-right space-y-2">
+          <div className="space-y-2 sm:text-right">
             <div>
               <FormField
                 control={control}
@@ -109,7 +109,7 @@ export function InvoiceHeader({ control, invoiceNumber }: InvoiceHeaderProps) {
                     <FormControl>
                       <Input
                         {...field}
-                        className="text-xl font-semibold text-right border-none p-0 h-auto bg-transparent print:border-none print:shadow-none print:outline-none"
+                        className="text-xl font-semibold sm:text-right max-sm:min-h-11 border-none p-0 h-auto bg-transparent print:border-none print:shadow-none print:outline-none"
                         placeholder="Enter your name"
                       />
                     </FormControl>
@@ -127,7 +127,7 @@ export function InvoiceHeader({ control, invoiceNumber }: InvoiceHeaderProps) {
                     <FormControl>
                       <Input
                         {...field}
-                        className="text-muted-foreground text-right border-none p-0 h-auto bg-transparent print:border-none print:shadow-none print:outline-none"
+                        className="text-muted-foreground sm:text-right max-sm:min-h-11 border-none p-0 h-auto bg-transparent print:border-none print:shadow-none print:outline-none"
                         placeholder="Enter your business/service"
                       />
                     </FormControl>

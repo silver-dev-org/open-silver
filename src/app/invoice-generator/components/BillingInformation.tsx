@@ -56,7 +56,12 @@ export function BillingInformation({
               <FormItem>
                 <FormLabel>Name or Company Name</FormLabel>
                 <FormControl>
-                  <Input {...field} placeholder="Silver.dev LLC" disabled />
+                  <Input
+                    {...field}
+                    placeholder="Silver.dev LLC"
+                    className="max-sm:h-11"
+                    disabled
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -72,7 +77,7 @@ export function BillingInformation({
                   <Input
                     {...field}
                     placeholder="e.g., 123 Main Street, New York NY 10001, United States"
-                    className="w-full"
+                    className="w-full max-sm:h-11"
                     disabled
                   />
                 </FormControl>
