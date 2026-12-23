@@ -141,7 +141,7 @@ export default function TakeHomeCheckerClient({
     status,
     fetchStatus,
   } = useQuery({
-    queryKey: ["analyze-take-home", githubRepo?.full_name, assignment],
+    queryKey: ["analyze-take-home", chosenRepoId, assignment],
     queryFn: async () => {
       setPreview(undefined);
       setSkipped([]);
