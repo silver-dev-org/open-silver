@@ -211,3 +211,6 @@ Confirm an unmet-requirement claim only if all of these hold:
 3. It isn't about how thoroughly something was tested or evaluated, a limitation the documentation already acknowledges, or wording.
 
 If any of these fails or you're unsure, reject it. Reject duplicates of a claim you already confirmed. When you confirm, write the explanation as a short instruction to the candidate.`;
+
+export const takeHomeRepoPattern =
+  /\b(take ?home|challenge|assessment|assignment|coding test|technical test|tech test|code test|interview|exercise|prueba tecnica|desafio|ejercicio)\b/;

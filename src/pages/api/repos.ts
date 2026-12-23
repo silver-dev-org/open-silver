@@ -35,8 +35,25 @@ export default async function handler(
 
 async function getRepos(installationId: number) {
   const octokit = await getOctokit(installationId);
-  const { data } = await octokit.rest.apps.listReposAccessibleToInstallation({
-    per_page: 100,
-  });
-  return data.repositories as GithubRepo[];
+  const repos = await octokit.paginate(
+    octokit.rest.apps.listReposAccessibleToInstallation,
+    { per_page: 100 },
+  );
+  return repos.map(
+    ({
+      id,
+      name,
+      full_name,
+      description,
+      private: isPrivate,
+      pushed_at,
+    }): GithubRepo => ({
+      id,
+      name,
+      full_name,
+      description,
+      private: isPrivate,
+      pushed_at,
+    }),
+  );
 }

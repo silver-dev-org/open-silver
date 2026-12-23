@@ -69,6 +69,7 @@ import {
   assembleAnalysis,
   criteriaFor,
   inspectZip,
+  pickTakeHome,
   runCodeChecks,
   ratingReason,
   scoreFor,
@@ -90,7 +91,7 @@ export default function TakeHomeCheckerClient({
 }: {
   isConnected: boolean;
 }) {
-  const [githubRepo, setGithubRepo] = useState<GithubRepo>();
+  const [chosenRepoId, setChosenRepoId] = useState<number>();
   const [zipRepo, setZipRepo] = useState<File>();
   const [assignment, setAssignment] = useState("");
 
@@ -128,6 +129,8 @@ export default function TakeHomeCheckerClient({
     retry: false,
     staleTime: 1000 * 60 * 5,
   });
+  const githubRepo =
+    repos?.find(({ id }) => id === chosenRepoId) ?? pickTakeHome(repos ?? []);
   const {
     data,
     refetch: analyze,
@@ -210,13 +213,9 @@ export default function TakeHomeCheckerClient({
     return null;
   }, [status, fetchStatus, preview]);
 
-  const handleRepoChange = useCallback(
-    (value: string) => {
-      const repo = repos?.find((repo) => repo.id.toString() === value);
-      setGithubRepo(repo);
-    },
-    [repos],
-  );
+  const handleRepoChange = useCallback((value: string) => {
+    setChosenRepoId(Number(value));
+  }, []);
 
   const handleFile = useCallback(
     (file: File | undefined, uploadMethod: "drop" | "picker") => {
@@ -307,6 +306,7 @@ export default function TakeHomeCheckerClient({
         <div className="flex gap-1.5">
           <RepoSelector
             repos={repos || []}
+            value={githubRepo?.id.toString() ?? ""}
             onValueChange={handleRepoChange}
             isLoading={areReposLoading}
             isAnalyzing={isFetching}
@@ -339,17 +339,20 @@ export default function TakeHomeCheckerClient({
 
 function RepoSelector({
   repos,
+  value,
   onValueChange,
   isLoading,
   isAnalyzing,
 }: {
   repos: GithubRepo[];
+  value: string;
   onValueChange: (value: string) => void;
   isLoading: boolean;
   isAnalyzing: boolean;
 }) {
   return (
     <Select
+      value={value}
       onValueChange={onValueChange}
       disabled={repos.length === 0 || isLoading || isAnalyzing}
     >
