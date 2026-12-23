@@ -35,6 +35,7 @@ import {
   silverMention,
   processableFileExtensions,
   readmeMinCharacters,
+  takeHomeRepoPattern,
   textFileBytes,
   uploadBytes,
   yesYellowFlags,
@@ -45,6 +46,7 @@ import {
   Evidence,
   FastReject,
   Finding,
+  GithubRepo,
   Rubric,
   Score,
   Submission,
@@ -81,6 +83,32 @@ ${
 `
     )
     .join("\n");
+}
+
+export function pickTakeHome(repos: GithubRepo[]): GithubRepo | undefined {
+  const pushedAt = (repo: GithubRepo) =>
+    repo.pushed_at ? Date.parse(repo.pushed_at) : 0;
+  return [...repos].sort(
+    (a, b) =>
+      takeHomeRank(b) - takeHomeRank(a) ||
+      pushedAt(b) - pushedAt(a) ||
+      a.name.localeCompare(b.name) ||
+      a.full_name.localeCompare(b.full_name),
+  )[0];
+}
+
+function takeHomeRank({ name, description }: GithubRepo) {
+  if (looksLikeTakeHome(name)) return 2;
+  return description && looksLikeTakeHome(description) ? 1 : 0;
+}
+
+function looksLikeTakeHome(text: string) {
+  const words = text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ");
+  return takeHomeRepoPattern.test(words);
 }
 
 export function findReadme(files: SubmissionFile[]) {

@@ -3,14 +3,8 @@ export type GithubRepo = {
   name: string;
   full_name: string;
   description: string | null;
-  html_url: string;
   private: boolean;
-  language?: string;
-  owner: {
-    login: string;
-    avatar_url: string;
-    html_url: string;
-  };
+  pushed_at?: string | null;
 };
 
 export type RepoFile = { path: string; content: string };

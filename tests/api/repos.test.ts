@@ -8,6 +8,7 @@ import {
 } from "@/lib/github-installations";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { NextRequest } from "next/server";
+import { Octokit } from "octokit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/github", () => ({ getOctokit: vi.fn() }));
@@ -61,6 +62,9 @@ describe("/api/repos", () => {
     vi.mocked(getOctokit).mockImplementation(
       async (id) =>
         ({
+          paginate: async (
+            list: () => Promise<{ data: { repositories: unknown[] } }>,
+          ) => (await list()).data.repositories,
           rest: {
             apps: {
               listReposAccessibleToInstallation: async () => ({
@@ -85,6 +89,44 @@ describe("/api/repos", () => {
       { full_name: "owner/repo-1" },
       { full_name: "owner/repo-2" },
     ]);
+  });
+
+  it("lists the repos of every page with only the fields the app reads", async () => {
+    const repo = (id: number) => ({
+      id,
+      name: `repo-${id}`,
+      full_name: `owner/repo-${id}`,
+      description: null,
+      private: true,
+      pushed_at: "2026-01-01T00:00:00Z",
+    });
+    const repositories = Array.from({ length: 130 }, (_, id) => ({
+      ...repo(id),
+      html_url: "https://example.com",
+    }));
+    const fetch = async (url: string) => {
+      const page = Number(new URL(url).searchParams.get("page") ?? 1);
+      return Response.json(
+        {
+          total_count: repositories.length,
+          repositories: repositories.slice((page - 1) * 100, page * 100),
+        },
+        page === 1
+          ? { headers: { link: `<${url}&page=2>; rel="next"` } }
+          : undefined,
+      );
+    };
+    vi.mocked(getOctokit).mockResolvedValue(
+      new Octokit({ request: { fetch } }) as unknown as Awaited<
+        ReturnType<typeof getOctokit>
+      >,
+    );
+
+    const res = await call("POST", signInstallations([1]));
+
+    expect(res.body).toStrictEqual(
+      Array.from({ length: 130 }, (_, id) => repo(id)),
+    );
   });
 
   it("answers 405 to other methods", async () => {
