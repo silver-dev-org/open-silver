@@ -1,4 +1,4 @@
-import { parseResume } from "@/resume-checker/parse-resume";
+import { extractResumeText, parseResume } from "@/resume-checker/parse-resume";
 import pdf from "pdf-parse";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -64,5 +64,36 @@ describe("parseResume", () => {
     finishFirst();
     await first;
     expect(console.log).toBe(log);
+  });
+
+  const page = (items: string[]) => ({
+    getTextContent: async () => ({ items: items.map((str) => ({ str })) }),
+  });
+
+  function pdfWithPages(...pages: unknown[]) {
+    vi.mocked(pdf).mockImplementationOnce(async (_buffer, options) => {
+      const texts: string[] = [];
+      for (const data of pages) {
+        const read = Promise.resolve(options?.pagerender?.(data));
+        texts.push((await read.catch(() => "")) ?? "");
+      }
+      return { numpages: pages.length, text: texts.join("\n\n") } as never;
+    });
+  }
+
+  it("reads the text of every page", async () => {
+    pdfWithPages(page(["Net", "Weave"]), page(["CI/CD"]));
+
+    expect(await extractResumeText(Buffer.from("pdf"))).toBe(
+      "NetWeave\n\nCI/CD",
+    );
+  });
+
+  it("returns no text when a page cannot be read", async () => {
+    pdfWithPages(page(["NetWeave"]), {
+      getTextContent: () => Promise.reject(new Error("bad page")),
+    });
+
+    expect(await extractResumeText(Buffer.from("pdf"))).toBe("");
   });
 });

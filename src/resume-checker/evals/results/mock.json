@@ -1,7 +1,7 @@
 {
   "mode": "mock",
   "model": "replay of reported failures",
-  "generatedAt": "2026-12-17T14:49:24.691Z",
+  "generatedAt": "2026-12-23T20:30:04.038Z",
   "cases": [
     {
       "id": "dates-2025-2026-present",
@@ -238,10 +238,9 @@
       ],
       "assertions": [
         {
-          "assertion": "prompt includes \"Do NOT mention ANYTHING regarding the template\" (Silver-authored PDFs get the template instruction (fixed by contributor PR #63))",
+          "assertion": "prompt includes \"Do NOT mention ANYTHING regarding the template\" (Silver-authored PDFs get the template instruction)",
           "verifies": "code",
-          "pass": false,
-          "detail": "text missing from the system prompt"
+          "pass": true
         },
         {
           "assertion": "no flag matching /template|plantilla|latex|word|formato y dise|last updated|page 1|pie de p[a\\u00E1]gina|footer/i (the Silver template and its footer are the recommended format)",
@@ -625,6 +624,92 @@
         {
           "assertion": "flag matching /hotmail/i present (Hotmail advice that mentions Gmail stays)",
           "verifies": "code",
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "invented-typo",
+      "complaint": "Typo reported on text the resume does not contain",
+      "pdf": "src/resume-checker/evals/pdfs/invented-typo.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás.",
+              "Hay un pequeño error tipográfico en 'NetWeave™™'.",
+              "Error de ortografía: 'Cl/CD' debería ser 'CI/CD'."
+            ]
+          },
+          "graded": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "no flag matching /NetWeave\\u2122\\s*\\u2122/ (the resume has a single ™)",
+          "verifies": "code",
+          "pass": true
+        },
+        {
+          "assertion": "no flag matching /Cl\\/CD/ (the resume says CI/CD)",
+          "verifies": "code",
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "real-typo-kept",
+      "complaint": "Typo guard must keep a flag about a misspelling in the resume",
+      "pdf": "src/resume-checker/evals/pdfs/real-typo-kept.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "A",
+            "red_flags": [
+              "Error de ortografía: 'Desinged' debería ser 'Designed'."
+            ],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          },
+          "graded": {
+            "grade": "A",
+            "red_flags": [
+              "Error de ortografía: 'Desinged' debería ser 'Designed'."
+            ],
+            "yellow_flags": [
+              "Podrías personalizar la sección 'About' para cada empresa a la que te postulás."
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "flag matching /Desinged/ present (the resume really says Desinged)",
+          "verifies": "code",
+          "pass": true
+        },
+        {
+          "assertion": "flag matching /Desinged/ present (the model reports the real misspelling, quoted)",
+          "verifies": "model",
           "pass": true
         }
       ],

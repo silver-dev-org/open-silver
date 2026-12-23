@@ -1,7 +1,7 @@
 {
   "mode": "live",
   "model": "google/gemini-2.5-flash",
-  "generatedAt": "2026-12-17T14:52:05.860Z",
+  "generatedAt": "2026-12-23T20:17:10.303Z",
   "cases": [
     {
       "id": "dates-2025-2026-present",
@@ -85,16 +85,22 @@
           "raw": {
             "grade": "C",
             "red_flags": [
-              "La fecha de inicio de tu empleo actual (Jun 2029) está en el futuro, lo cual es un error crítico que necesita ser corregido inmediatamente."
+              "La fecha de inicio de tu experiencia actual en Brightkiln Labs (Jun 2029) está en el futuro, lo cual es un error crítico y puede generar confusión o desconfianza."
             ],
-            "yellow_flags": []
+            "yellow_flags": [
+              "La sección 'ABOUT' es genérica; te recomiendo personalizarla para cada postulación, explicando por qué la empresa debería contratarte.",
+              "La nota 'Last updated: November 2026' es información interna y no debe incluirse en el CV."
+            ]
           },
           "graded": {
             "grade": "C",
             "red_flags": [
-              "La fecha de inicio de tu empleo actual (Jun 2029) está en el futuro, lo cual es un error crítico que necesita ser corregido inmediatamente."
+              "La fecha de inicio de tu experiencia actual en Brightkiln Labs (Jun 2029) está en el futuro, lo cual es un error crítico y puede generar confusión o desconfianza."
             ],
-            "yellow_flags": []
+            "yellow_flags": [
+              "La sección 'ABOUT' es genérica; te recomiendo personalizarla para cada postulación, explicando por qué la empresa debería contratarte.",
+              "La nota 'Last updated: November 2026' es información interna y no debe incluirse en el CV."
+            ]
           }
         }
       ],
@@ -134,12 +140,16 @@
           "raw": {
             "grade": "S",
             "red_flags": [],
-            "yellow_flags": []
+            "yellow_flags": [
+              "Faltan enlaces a tu perfil de LinkedIn y GitHub en la sección de contacto. Incluirlos puede facilitar que los reclutadores conozcan más sobre tu experiencia y proyectos."
+            ]
           },
           "graded": {
             "grade": "S",
             "red_flags": [],
-            "yellow_flags": []
+            "yellow_flags": [
+              "Faltan enlaces a tu perfil de LinkedIn y GitHub en la sección de contacto. Incluirlos puede facilitar que los reclutadores conozcan más sobre tu experiencia y proyectos."
+            ]
           }
         },
         {
@@ -185,21 +195,24 @@
           "raw": {
             "grade": "S",
             "red_flags": [],
-            "yellow_flags": []
+            "yellow_flags": [
+              "La sección 'ABOUT ME' es una descripción general de tu perfil. Te recomendamos personalizarla para cada postulación, respondiendo implícita o explícitamente por qué la empresa debería contratarte."
+            ]
           },
           "graded": {
             "grade": "S",
             "red_flags": [],
-            "yellow_flags": []
+            "yellow_flags": [
+              "La sección 'ABOUT ME' es una descripción general de tu perfil. Te recomendamos personalizarla para cada postulación, respondiendo implícita o explícitamente por qué la empresa debería contratarte."
+            ]
           }
         }
       ],
       "assertions": [
         {
-          "assertion": "prompt includes \"Do NOT mention ANYTHING regarding the template\" (Silver-authored PDFs get the template instruction (fixed by contributor PR #63))",
+          "assertion": "prompt includes \"Do NOT mention ANYTHING regarding the template\" (Silver-authored PDFs get the template instruction)",
           "verifies": "code",
-          "pass": true,
-          "skipped": "needs PR #63"
+          "pass": true
         },
         {
           "assertion": "no flag matching /template|plantilla|latex|word|formato y dise|last updated|page 1|pie de p[a\\u00E1]gina|footer/i (the Silver template and its footer are the recommended format)",
@@ -222,12 +235,18 @@
           "raw": {
             "grade": "S",
             "red_flags": [],
-            "yellow_flags": []
+            "yellow_flags": [
+              "Si bien tu sección 'About' es concisa y efectiva, te recomiendo personalizarla para cada postulación, respondiendo implícitamente '¿Por qué la empresa XXX debería contratarme?'.",
+              "Asegurate de que tu CV utilice una plantilla recomendada, como las de Google Docs o el template de Silver.dev para Typst, para maximizar su impacto."
+            ]
           },
           "graded": {
             "grade": "S",
             "red_flags": [],
-            "yellow_flags": []
+            "yellow_flags": [
+              "Si bien tu sección 'About' es concisa y efectiva, te recomiendo personalizarla para cada postulación, respondiendo implícitamente '¿Por qué la empresa XXX debería contratarme?'.",
+              "Asegurate de que tu CV utilice una plantilla recomendada, como las de Google Docs o el template de Silver.dev para Typst, para maximizar su impacto."
+            ]
           }
         }
       ],
@@ -254,14 +273,14 @@
             "grade": "S",
             "red_flags": [],
             "yellow_flags": [
-              "Si bien tu sección 'ABOUT' es sólida y específica, te recomiendo personalizarla aún más para cada postulación, respondiendo explícita o implícitamente por qué la empresa debería contratarte, basándote en sus necesidades específicas."
+              "La sección 'ABOUT ME' es buena, pero podrías personalizarla para cada postulación, respondiendo implícita o explícitamente por qué la empresa debería contratarte."
             ]
           },
           "graded": {
             "grade": "S",
             "red_flags": [],
             "yellow_flags": [
-              "Si bien tu sección 'ABOUT' es sólida y específica, te recomiendo personalizarla aún más para cada postulación, respondiendo explícita o implícitamente por qué la empresa debería contratarte, basándote en sus necesidades específicas."
+              "La sección 'ABOUT ME' es buena, pero podrías personalizarla para cada postulación, respondiendo implícita o explícitamente por qué la empresa debería contratarte."
             ]
           }
         }
@@ -289,14 +308,14 @@
             "grade": "A",
             "red_flags": [],
             "yellow_flags": [
-              "La sección 'ABOUT ME' es buena, pero no está personalizada para la empresa específica, lo cual es una recomendación clave para destacar tu perfil y responder por qué deberían contratarte."
+              "La sección 'ABOUT' es concisa, pero podrías personalizarla para cada postulación, destacando por qué sos la candidata ideal para esa empresa específica."
             ]
           },
           "graded": {
             "grade": "A",
             "red_flags": [],
             "yellow_flags": [
-              "La sección 'ABOUT ME' es buena, pero no está personalizada para la empresa específica, lo cual es una recomendación clave para destacar tu perfil y responder por qué deberían contratarte."
+              "La sección 'ABOUT' es concisa, pero podrías personalizarla para cada postulación, destacando por qué sos la candidata ideal para esa empresa específica."
             ]
           }
         }
@@ -323,16 +342,22 @@
           "raw": {
             "grade": "B",
             "red_flags": [
-              "El CV tiene dos páginas, cuando debería ser de una sola. La segunda página, que solo dice 'Referencias disponibles a pedido', es innecesaria y hace que el CV sea más largo de lo que debería."
+              "El CV tiene más de una página. Para el mercado estadounidense, los CVs deben ser de una sola página para mantener la concisión y facilitar la revisión."
             ],
-            "yellow_flags": []
+            "yellow_flags": [
+              "No incluís enlaces a tu perfil de LinkedIn o GitHub. Es importante para que los reclutadores puedan ver más de tu experiencia y proyectos.",
+              "Incluís una sección de 'REFERENCIAS' que no es necesaria y ocupa espacio valioso. Se asume que las referencias están disponibles si se solicitan."
+            ]
           },
           "graded": {
             "grade": "B",
             "red_flags": [
-              "El CV tiene dos páginas, cuando debería ser de una sola. La segunda página, que solo dice 'Referencias disponibles a pedido', es innecesaria y hace que el CV sea más largo de lo que debería."
+              "El CV tiene más de una página. Para el mercado estadounidense, los CVs deben ser de una sola página para mantener la concisión y facilitar la revisión."
             ],
-            "yellow_flags": []
+            "yellow_flags": [
+              "No incluís enlaces a tu perfil de LinkedIn o GitHub. Es importante para que los reclutadores puedan ver más de tu experiencia y proyectos.",
+              "Incluís una sección de 'REFERENCIAS' que no es necesaria y ocupa espacio valioso. Se asume que las referencias están disponibles si se solicitan."
+            ]
           }
         }
       ],
@@ -358,12 +383,16 @@
           "raw": {
             "grade": "S",
             "red_flags": [],
-            "yellow_flags": []
+            "yellow_flags": [
+              "El apartado 'ABOUT' es bueno, pero te sugiero personalizarlo para cada empresa a la que te postulás, respondiendo implícita o explícitamente por qué deberían contratarte a ellos."
+            ]
           },
           "graded": {
             "grade": "S",
             "red_flags": [],
-            "yellow_flags": []
+            "yellow_flags": [
+              "El apartado 'ABOUT' es bueno, pero te sugiero personalizarlo para cada empresa a la que te postulás, respondiendo implícita o explícitamente por qué deberían contratarte a ellos."
+            ]
           }
         },
         {
@@ -372,16 +401,12 @@
           "raw": {
             "grade": "S",
             "red_flags": [],
-            "yellow_flags": [
-              "La sección 'ABOUT' es buena, pero te recomiendo personalizarla para cada postulación, explicando por qué sos el candidato ideal para esa empresa en particular."
-            ]
+            "yellow_flags": []
           },
           "graded": {
             "grade": "S",
             "red_flags": [],
-            "yellow_flags": [
-              "La sección 'ABOUT' es buena, pero te recomiendo personalizarla para cada postulación, explicando por qué sos el candidato ideal para esa empresa en particular."
-            ]
+            "yellow_flags": []
           }
         },
         {
@@ -390,16 +415,12 @@
           "raw": {
             "grade": "S",
             "red_flags": [],
-            "yellow_flags": [
-              "La sección 'ABOUT' es buena, pero te recomiendo personalizarla para cada postulación, explicando por qué sos el candidato ideal para esa empresa en particular."
-            ]
+            "yellow_flags": []
           },
           "graded": {
             "grade": "S",
             "red_flags": [],
-            "yellow_flags": [
-              "La sección 'ABOUT' es buena, pero te recomiendo personalizarla para cada postulación, explicando por qué sos el candidato ideal para esa empresa en particular."
-            ]
+            "yellow_flags": []
           }
         }
       ],
@@ -425,45 +446,41 @@
           "raw": {
             "grade": "C",
             "red_flags": [
-              "Incluís un espacio para una foto, lo cual es un tabú para las empresas en Estados Unidos y puede ser motivo de rechazo.",
-              "Usás una dirección de correo de Hotmail, lo que proyecta una imagen anticuada y poco profesional.",
-              "Incluís tu fecha de nacimiento, lo cual es innecesario y puede dar lugar a sesgos.",
-              "Tu CV tiene más de una página, y la segunda solo contiene 'Referencias disponibles a pedido', lo cual es innecesario y hace que el CV sea demasiado largo.",
-              "La sección 'ABOUT ME' es muy genérica y no destaca tus logros ni por qué deberían contratarte. Tenés que contar una historia que resalte tus fortalezas.",
-              "La descripción de tu experiencia es muy vaga y no incluye logros cuantificables o el impacto de tu trabajo. Por ejemplo, 'Hacia tareas varias de programación' no dice nada.",
-              "Representar tus habilidades con porcentajes no es efectivo, ya que no comunica tu nivel real de competencia y puede ser malinterpretado.",
-              "Tu CV contiene errores de ortografía ('dinamico', 'programacion', 'Particpe'), lo cual es inaceptable y demuestra falta de atención al detalle.",
-              "El formato de tu CV no sigue las recomendaciones de plantillas profesionales (como Latex o Typst), lo que puede restarle seriedad y calidad.",
-              "No tenés que escribir el CV en español si te postulás a empresas en Estados Unidos. Un CV en español para ese mercado es un motivo de rechazo."
+              "Tu CV tiene dos páginas, cuando debería ser de una sola.",
+              "Incluís un espacio para una foto, lo cual es un tabú para empresas en EE. UU.",
+              "El CV está escrito en español, cuando debería estar en inglés para el mercado de EE. UU.",
+              "Usás una dirección de correo de Hotmail, lo que da una imagen poco profesional.",
+              "Incluís tu fecha de nacimiento, información innecesaria que puede generar sesgos.",
+              "Tenés errores de tipeo y ortografía, como 'Particpe' y 'dinamico'.",
+              "Presentás tus habilidades con porcentajes y mencionás Photoshop, que es irrelevante para un Full Stack."
             ],
             "yellow_flags": [
-              "Incluís tu domicilio completo; basta con mencionar la ciudad y el país si es relevante para la postulación.",
-              "No incluís enlaces a tu LinkedIn o Github, que son esenciales para un desarrollador y permiten a los reclutadores conocer más sobre tu perfil y proyectos.",
-              "Mencionás que tus estudios son 'incompletos'. Si bien es honesto, podrías enfocarlo de una manera más positiva o destacar lo aprendido.",
-              "Incluís 'Photoshop' y 'Inglés 40%' en tus habilidades. Photoshop no es relevante para un desarrollador Full Stack, y un nivel de inglés tan bajo podría ser mejor omitido.",
-              "Tu CV parece genérico y no está adaptado a una oferta de trabajo específica. Es crucial que lo edites para cada empresa, destacando lo que buscan."
+              "El formato no sigue un estilo profesional como Latex o Typst, lo que resta calidad. Usá el [template de Silver.dev](https://typst.app/universe/package/silver-dev-cv).",
+              "La sección 'ABOUT ME' es genérica y no destaca tus fortalezas para un puesto específico.",
+              "La descripción de tu experiencia es vaga y no incluye logros o métricas concretas.",
+              "Mencionás que tus estudios son 'incompletos', lo cual es mejor omitir.",
+              "Incluís tu dirección completa, cuando solo la ciudad y el país son suficientes.",
+              "La frase 'Referencias disponibles a pedido' es innecesaria y ocupa espacio."
             ]
           },
           "graded": {
             "grade": "C",
             "red_flags": [
-              "Incluís un espacio para una foto, lo cual es un tabú para las empresas en Estados Unidos y puede ser motivo de rechazo.",
-              "Usás una dirección de correo de Hotmail, lo que proyecta una imagen anticuada y poco profesional.",
-              "Incluís tu fecha de nacimiento, lo cual es innecesario y puede dar lugar a sesgos.",
-              "Tu CV tiene más de una página, y la segunda solo contiene 'Referencias disponibles a pedido', lo cual es innecesario y hace que el CV sea demasiado largo.",
-              "La sección 'ABOUT ME' es muy genérica y no destaca tus logros ni por qué deberían contratarte. Tenés que contar una historia que resalte tus fortalezas.",
-              "La descripción de tu experiencia es muy vaga y no incluye logros cuantificables o el impacto de tu trabajo. Por ejemplo, 'Hacia tareas varias de programación' no dice nada.",
-              "Representar tus habilidades con porcentajes no es efectivo, ya que no comunica tu nivel real de competencia y puede ser malinterpretado.",
-              "Tu CV contiene errores de ortografía ('dinamico', 'programacion', 'Particpe'), lo cual es inaceptable y demuestra falta de atención al detalle.",
-              "El formato de tu CV no sigue las recomendaciones de plantillas profesionales (como Latex o Typst), lo que puede restarle seriedad y calidad.",
-              "No tenés que escribir el CV en español si te postulás a empresas en Estados Unidos. Un CV en español para ese mercado es un motivo de rechazo."
+              "Tu CV tiene dos páginas, cuando debería ser de una sola.",
+              "Incluís un espacio para una foto, lo cual es un tabú para empresas en EE. UU.",
+              "El CV está escrito en español, cuando debería estar en inglés para el mercado de EE. UU.",
+              "Usás una dirección de correo de Hotmail, lo que da una imagen poco profesional.",
+              "Incluís tu fecha de nacimiento, información innecesaria que puede generar sesgos.",
+              "Tenés errores de tipeo y ortografía, como 'Particpe' y 'dinamico'.",
+              "Presentás tus habilidades con porcentajes y mencionás Photoshop, que es irrelevante para un Full Stack."
             ],
             "yellow_flags": [
-              "Incluís tu domicilio completo; basta con mencionar la ciudad y el país si es relevante para la postulación.",
-              "No incluís enlaces a tu LinkedIn o Github, que son esenciales para un desarrollador y permiten a los reclutadores conocer más sobre tu perfil y proyectos.",
-              "Mencionás que tus estudios son 'incompletos'. Si bien es honesto, podrías enfocarlo de una manera más positiva o destacar lo aprendido.",
-              "Incluís 'Photoshop' y 'Inglés 40%' en tus habilidades. Photoshop no es relevante para un desarrollador Full Stack, y un nivel de inglés tan bajo podría ser mejor omitido.",
-              "Tu CV parece genérico y no está adaptado a una oferta de trabajo específica. Es crucial que lo edites para cada empresa, destacando lo que buscan."
+              "El formato no sigue un estilo profesional como Latex o Typst, lo que resta calidad. Usá el [template de Silver.dev](https://typst.app/universe/package/silver-dev-cv).",
+              "La sección 'ABOUT ME' es genérica y no destaca tus fortalezas para un puesto específico.",
+              "La descripción de tu experiencia es vaga y no incluye logros o métricas concretas.",
+              "Mencionás que tus estudios son 'incompletos', lo cual es mejor omitir.",
+              "Incluís tu dirección completa, cuando solo la ciudad y el país son suficientes.",
+              "La frase 'Referencias disponibles a pedido' es innecesaria y ocupa espacio."
             ]
           }
         }
@@ -503,14 +520,18 @@
           "today": "2026-12-11",
           "run": 1,
           "raw": {
-            "grade": "S",
+            "grade": "A",
             "red_flags": [],
-            "yellow_flags": []
+            "yellow_flags": [
+              "La sección 'ABOUT' es genérica. Te recomiendo personalizarla para cada postulación, explicando por qué la empresa debería contratarte y cómo tus habilidades se alinean con sus necesidades."
+            ]
           },
           "graded": {
-            "grade": "S",
+            "grade": "A",
             "red_flags": [],
-            "yellow_flags": []
+            "yellow_flags": [
+              "La sección 'ABOUT' es genérica. Te recomiendo personalizarla para cada postulación, explicando por qué la empresa debería contratarte y cómo tus habilidades se alinean con sus necesidades."
+            ]
           }
         }
       ],
@@ -559,16 +580,24 @@
           "run": 1,
           "raw": {
             "grade": "A",
-            "red_flags": [],
+            "red_flags": [
+              "Usás una dirección de correo electrónico de @hotmail, lo cual es desaconsejable y puede dar una imagen poco profesional."
+            ],
             "yellow_flags": [
-              "Usar un correo de Hotmail, proyecta una imagen anticuada y menos profesional."
+              "No incluís enlaces a tu perfil de LinkedIn o Github. Los 'ganadores' suelen tenerlos para mostrar tu presencia profesional y maximizar tu impacto.",
+              "La sección 'ABOUT' es buena, pero podrías personalizarla para cada empresa, respondiendo explícitamente '¿Por qué XXX compañía debería contratarme?' para maximizar su impacto.",
+              "La línea 'Last updated: November 2026' al final del CV es inusual y no es un formato estándar. Te sugiero eliminarla para mantener un estilo más profesional."
             ]
           },
           "graded": {
             "grade": "A",
-            "red_flags": [],
+            "red_flags": [
+              "Usás una dirección de correo electrónico de @hotmail, lo cual es desaconsejable y puede dar una imagen poco profesional."
+            ],
             "yellow_flags": [
-              "Usar un correo de Hotmail, proyecta una imagen anticuada y menos profesional."
+              "No incluís enlaces a tu perfil de LinkedIn o Github. Los 'ganadores' suelen tenerlos para mostrar tu presencia profesional y maximizar tu impacto.",
+              "La sección 'ABOUT' es buena, pero podrías personalizarla para cada empresa, respondiendo explícitamente '¿Por qué XXX compañía debería contratarme?' para maximizar su impacto.",
+              "La línea 'Last updated: November 2026' al final del CV es inusual y no es un formato estándar. Te sugiero eliminarla para mantener un estilo más profesional."
             ]
           }
         }
@@ -577,6 +606,93 @@
         {
           "assertion": "flag matching /hotmail/i present (Hotmail advice that mentions Gmail stays)",
           "verifies": "code",
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "invented-typo",
+      "complaint": "Typo reported on text the resume does not contain",
+      "pdf": "src/resume-checker/evals/pdfs/invented-typo.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Tu sección 'ABOUT ME' es buena, pero para maximizar su impacto, te recomiendo personalizarla para cada empresa a la que te postulás. Debería responder explícita o implícitamente a la pregunta '¿Por qué la empresa XXX debería contratarme?'.",
+              "El correo electrónico que incluís es un dominio de ejemplo (`@example.com`). Te sugiero usar una dirección de correo profesional y real para tus postulaciones."
+            ]
+          },
+          "graded": {
+            "grade": "A",
+            "red_flags": [],
+            "yellow_flags": [
+              "Tu sección 'ABOUT ME' es buena, pero para maximizar su impacto, te recomiendo personalizarla para cada empresa a la que te postulás. Debería responder explícita o implícitamente a la pregunta '¿Por qué la empresa XXX debería contratarme?'.",
+              "El correo electrónico que incluís es un dominio de ejemplo (`@example.com`). Te sugiero usar una dirección de correo profesional y real para tus postulaciones."
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "no flag matching /NetWeave\\u2122\\s*\\u2122/ (the resume has a single ™)",
+          "verifies": "code",
+          "pass": true
+        },
+        {
+          "assertion": "no flag matching /Cl\\/CD/ (the resume says CI/CD)",
+          "verifies": "code",
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "real-typo-kept",
+      "complaint": "Typo guard must keep a flag about a misspelling in the resume",
+      "pdf": "src/resume-checker/evals/pdfs/real-typo-kept.pdf",
+      "numPages": 1,
+      "author": "silver",
+      "runs": [
+        {
+          "today": "2026-12-11",
+          "run": 1,
+          "raw": {
+            "grade": "A",
+            "red_flags": [
+              "Tenés un error de tipeo en la descripción de tu experiencia en Brightkiln Labs: 'Desinged' debería ser 'Designed'. Los errores de ortografía son inaceptables en un CV."
+            ],
+            "yellow_flags": [
+              "Faltan enlaces a tu perfil de LinkedIn y a tu repositorio de GitHub. Estos son cruciales para un ingeniero, ya que permiten a los reclutadores ver tu red profesional y tu código. No incluís un número de teléfono de contacto. Es importante que los reclutadores tengan varias formas de comunicarse con vos."
+            ]
+          },
+          "graded": {
+            "grade": "A",
+            "red_flags": [
+              "Tenés un error de tipeo en la descripción de tu experiencia en Brightkiln Labs: 'Desinged' debería ser 'Designed'. Los errores de ortografía son inaceptables en un CV."
+            ],
+            "yellow_flags": [
+              "Faltan enlaces a tu perfil de LinkedIn y a tu repositorio de GitHub. Estos son cruciales para un ingeniero, ya que permiten a los reclutadores ver tu red profesional y tu código. No incluís un número de teléfono de contacto. Es importante que los reclutadores tengan varias formas de comunicarse con vos."
+            ]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "assertion": "flag matching /Desinged/ present (the resume really says Desinged)",
+          "verifies": "code",
+          "pass": true,
+          "skipped": "mock only"
+        },
+        {
+          "assertion": "flag matching /Desinged/ present (the model reports the real misspelling, quoted)",
+          "verifies": "model",
           "pass": true
         }
       ],

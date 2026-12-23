@@ -3,9 +3,16 @@ import {
   GRADING_MODEL,
   GRADING_THINKING_BUDGET,
 } from "@/resume-checker/constants";
+import { describeError } from "@/lib/route-log";
+import {
+  dropInventedTypoFlags,
+  isQuotedTypoFlag,
+} from "@/resume-checker/flag-guards";
+import { extractResumeText } from "@/resume-checker/parse-resume";
 import {
   getSysPrompt,
   messages,
+  type ResponseData,
   ResponseSchema,
   sanitizeCompletion,
 } from "@/resume-checker/prompts/grade";
@@ -19,6 +26,18 @@ export type GradeResumeInput = {
   model?: LanguageModel;
   abortSignal?: AbortSignal;
 };
+
+async function checkTypoFlags(data: ResponseData, pdfBuffer: Buffer) {
+  const flags = [...data.red_flags, ...data.yellow_flags];
+  if (!flags.some(isQuotedTypoFlag)) return data;
+
+  try {
+    return dropInventedTypoFlags(data, await extractResumeText(pdfBuffer));
+  } catch (e) {
+    console.info("resume_text_unreadable", describeError(e));
+    return data;
+  }
+}
 
 export async function gradeResume({
   pdfBuffer,
@@ -47,7 +66,10 @@ export async function gradeResume({
   return {
     instructions,
     raw: result.output,
-    graded: sanitizeCompletion(result.output, { today, numPages }),
+    graded: await checkTypoFlags(
+      sanitizeCompletion(result.output, { today, numPages }),
+      pdfBuffer,
+    ),
     finishReason: result.finishReason,
     usage: result.usage,
     providerMetadata: result.finalStep.providerMetadata,

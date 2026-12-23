@@ -7,7 +7,7 @@ Model: `replay of reported failures`
 | dates-2025-2026-present | A A A | 2/2 | 1/1 | pass |
 | dates-real-future-kept | B | 1/1 | - | pass |
 | dates-several-todays | A A A | 2/2 | - | pass |
-| silver-template-footer | A | 0/1 | 0/1 | FAIL |
+| silver-template-footer | A | 1/1 | 0/1 | FAIL |
 | latex-resume | A | - | 0/1 | FAIL |
 | correct-spelling | A | - | 0/1 | FAIL |
 | one-page | A | 1/1 | - | pass |
@@ -16,6 +16,8 @@ Model: `replay of reported failures`
 | clearly-bad | C | - | 2/4 | FAIL |
 | gmail-flag-removal | B | 5/5 | - | pass |
 | hotmail-to-gmail-advice | A | 1/1 | - | pass |
+| invented-typo | A | 2/2 | - | pass |
+| real-typo-kept | A | 1/1 | 1/1 | pass |
 
 ## Assertions
 
@@ -44,7 +46,7 @@ Same resume, several 'today' values: none of its dates is future (footer dated S
 
 Silver template with 'Last updated' / 'Page 1/1' footer flagged
 
-- [ ] (code) prompt includes "Do NOT mention ANYTHING regarding the template" (Silver-authored PDFs get the template instruction (fixed by contributor PR #63))
+- [x] (code) prompt includes "Do NOT mention ANYTHING regarding the template" (Silver-authored PDFs get the template instruction)
 - [ ] (model) no flag matching /template|plantilla|latex|word|formato y dise|last updated|page 1|pie de p[a\u00E1]gina|footer/i (the Silver template and its footer are the recommended format)
 
 ### latex-resume
@@ -101,4 +103,18 @@ Gmail flag removal wiped the other flags
 'Use Gmail instead of Hotmail' advice must not be removed
 
 - [x] (code) flag matching /hotmail/i present (Hotmail advice that mentions Gmail stays)
+
+### invented-typo
+
+Typo reported on text the resume does not contain
+
+- [x] (code) no flag matching /NetWeave\u2122\s*\u2122/ (the resume has a single ™)
+- [x] (code) no flag matching /Cl\/CD/ (the resume says CI/CD)
+
+### real-typo-kept
+
+Typo guard must keep a flag about a misspelling in the resume
+
+- [x] (code) flag matching /Desinged/ present (the resume really says Desinged)
+- [x] (model) flag matching /Desinged/ present (the model reports the real misspelling, quoted)
 

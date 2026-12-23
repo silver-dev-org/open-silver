@@ -1,5 +1,6 @@
 import pdf from "pdf-parse";
 import { PDFJS_WARNING_PREFIX } from "./constants";
+import type { PageRender, PdfPage } from "./types";
 
 export class InvalidResumePdfError extends Error {
   constructor(readonly cause: unknown) {
@@ -44,13 +45,13 @@ function skipPageText() {
   return "";
 }
 
-export async function parseResume(buffer: Buffer) {
+async function readPdf(buffer: Buffer, pagerender: PageRender) {
   if (activeParses++ === 0) {
     forwardPdfjsWarnings();
   }
 
   try {
-    return await pdf(buffer, { pagerender: skipPageText });
+    return await pdf(buffer, { pagerender });
   } catch (e) {
     throw new InvalidResumePdfError(e);
   } finally {
@@ -58,4 +59,26 @@ export async function parseResume(buffer: Buffer) {
       restoreConsoleLog();
     }
   }
+}
+
+export function parseResume(buffer: Buffer) {
+  return readPdf(buffer, skipPageText);
+}
+
+function copyOutOfBufferPool(buffer: Buffer) {
+  return new Uint8Array(buffer) as Buffer;
+}
+
+export async function extractResumeText(buffer: Buffer) {
+  let readPages = 0;
+  const readPage = async (page: PdfPage) => {
+    const { items } = await page.getTextContent();
+    readPages++;
+    return items.map((item) => item.str).join("");
+  };
+  const { text, numpages } = await readPdf(
+    copyOutOfBufferPool(buffer),
+    readPage,
+  );
+  return readPages === numpages ? text : "";
 }
