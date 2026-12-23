@@ -356,7 +356,7 @@ function RepoSelector({
       onValueChange={onValueChange}
       disabled={repos.length === 0 || isLoading || isAnalyzing}
     >
-      <SelectTrigger className="text-left w-full">
+      <SelectTrigger className="text-left w-full min-w-0">
         <SelectValue
           placeholder={
             isLoading
