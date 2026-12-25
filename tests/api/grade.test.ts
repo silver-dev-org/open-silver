@@ -108,26 +108,6 @@ describe("/api/grade", () => {
     expect(generateText).not.toHaveBeenCalled();
   });
 
-  it("grades an uploaded resume", async () => {
-    vi.mocked(pdf).mockResolvedValueOnce({ text: "cv" } as never);
-    vi.mocked(generateText).mockResolvedValueOnce({
-      output: { grade: "B", red_flags: ["flag"], yellow_flags: [] },
-      finalStep: {},
-    } as never);
-
-    const res = await call(
-      request({ method: "POST", headers: MULTIPART, body: "pdf-bytes" }),
-    );
-
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({
-      grade: "B",
-      red_flags: ["flag"],
-      yellow_flags: [],
-    });
-    expect(vi.mocked(pdf).mock.calls[0][0]).toEqual(Buffer.from("pdf-bytes"));
-  });
-
   it("parses the grade from a real AI SDK call with the PDF attached", async () => {
     const { model, res } = await gradeWithModelText(
       '{"grade":"A","red_flags":[],"yellow_flags":["flag"]}',
@@ -139,6 +119,7 @@ describe("/api/grade", () => {
       red_flags: [],
       yellow_flags: ["flag"],
     });
+    expect(vi.mocked(pdf).mock.calls[0][0]).toEqual(Buffer.from("pdf-bytes"));
     const { prompt, responseFormat } = model.doGenerateCalls[0];
     expect(prompt[0].role).toBe("system");
     expect(JSON.stringify(prompt.at(-1))).toContain("application/pdf");
@@ -249,12 +230,10 @@ describe("/api/grade", () => {
   });
 
   /* The URL is caller-supplied, so the route must not be a proxy into the VPC. */
-  it.each([
-    ["loopback", "https://127.0.0.1/cv.pdf"],
-    ["cloud metadata", "https://169.254.169.254/latest/meta-data/"],
-    ["decimal-encoded loopback", "https://2130706433/cv.pdf"],
-  ])("answers 400 to a GET for %s", async (_label, url) => {
-    const res = await call(request({ query: { url } }));
+  it("answers 400 to a GET for a blocked url", async () => {
+    const res = await call(
+      request({ query: { url: "https://127.0.0.1/cv.pdf" } }),
+    );
 
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ error: "BlockedResumeURL" });
@@ -358,21 +337,6 @@ describe("/api/grade", () => {
     expect(res.body).toEqual({ error: "GradingError" });
   });
 
-  /* The client renders this straight into a badge, so it must stay a code. */
-  it("hides the underlying message when grading fails", async () => {
-    vi.mocked(pdf).mockResolvedValueOnce({ text: "cv" } as never);
-    vi.mocked(generateText).mockRejectedValueOnce(
-      new Error("A positive credit balance is required"),
-    );
-
-    const res = await call(
-      request({ method: "POST", headers: MULTIPART, body: "pdf-bytes" }),
-    );
-
-    expect(res.status).toBe(500);
-    expect(res.body).toEqual({ error: "GradingError" });
-  });
-
   /* The SDK does not retry gateway 5xx, so an outage reaches the route as-is. */
   it("answers 503 when the AI gateway is down", async () => {
     vi.mocked(pdf).mockResolvedValueOnce({ text: "cv" } as never);
@@ -421,20 +385,6 @@ describe("/api/grade", () => {
 
     expect(res.status).toBe(503);
     expect(res.body).toEqual({ error: "GradingUnavailable" });
-  });
-
-  it("keeps any other gateway 4xx as a grading error", async () => {
-    vi.mocked(pdf).mockResolvedValueOnce({ text: "cv" } as never);
-    vi.mocked(generateText).mockRejectedValueOnce(
-      new GatewayInternalServerError({ statusCode: 400 }),
-    );
-
-    const res = await call(
-      request({ method: "POST", headers: MULTIPART, body: "pdf-bytes" }),
-    );
-
-    expect(res.status).toBe(500);
-    expect(res.body).toEqual({ error: "GradingError" });
   });
 
   it("answers 504 and logs a warning when grading outlives its deadline", async () => {

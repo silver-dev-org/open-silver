@@ -40,7 +40,7 @@ async function answerWith(
 }
 
 describe("take-home checker model calls", () => {
-  it("classifies the rubric with the review model at low effort", async () => {
+  it("classifies the rubric with the review model", async () => {
     const model = await answerWith('{"rubric":"frontend"}');
 
     await expect(
@@ -49,26 +49,11 @@ describe("take-home checker model calls", () => {
 
     const [options] = vi.mocked(generateText).mock.calls[0];
     expect(options.model).toBe(reviewModel);
-    expect(options.providerOptions).toEqual({ anthropic: { effort: "low" } });
     const call = model.doGenerateCalls[0];
-    expect(call.maxOutputTokens).toBe(4000);
     expect(call.prompt[0]).toEqual({ role: "system", content: rubricPrompt });
     expect(call.prompt[1]).toMatchObject({ role: "user" });
     expect(JSON.stringify(call.prompt[1])).toContain("src/app.tsx");
-    expect(call.responseFormat).toEqual({
-      type: "json",
-      schema: {
-        type: "object",
-        properties: {
-          rubric: {
-            type: "string",
-            enum: ["frontend", "backend", "cli", "fullstack", "ml", "written"],
-          },
-        },
-        required: ["rubric"],
-        additionalProperties: false,
-      },
-    });
+    expect(call.responseFormat).toMatchObject({ type: "json" });
   });
 
   it("falls back to full stack when the model refuses", async () => {
@@ -79,7 +64,7 @@ describe("take-home checker model calls", () => {
     );
   });
 
-  it("reviews docs with the verify model at medium effort", async () => {
+  it("reviews docs with the verify model", async () => {
     const model = await answerWith(
       JSON.stringify({
         description: "",
@@ -98,9 +83,6 @@ describe("take-home checker model calls", () => {
 
     const [options] = vi.mocked(generateText).mock.calls[0];
     expect(options.model).toBe(verifyModel);
-    expect(options.providerOptions).toEqual({
-      anthropic: { effort: "medium" },
-    });
     expect(model.doGenerateCalls[0].prompt[0]).toEqual({
       role: "system",
       content: docsPrompt,

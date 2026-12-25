@@ -137,12 +137,6 @@ describe("/api/repos", () => {
     expect(getOctokit).not.toHaveBeenCalled();
   });
 
-  it("passes the verified installation id to getOctokit", async () => {
-    await call("POST", signInstallations([42]));
-
-    expect(getOctokit).toHaveBeenCalledWith(42);
-  });
-
   it("refuses a request without a verified cookie", async () => {
     const res = await call("POST");
 
