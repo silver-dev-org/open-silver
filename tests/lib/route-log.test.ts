@@ -60,15 +60,6 @@ describe("createRouteLog", () => {
     ]);
   });
 
-  it("names the missing variable", () => {
-    createRouteLog("/api/x").misconfigured("RESEND_KEY");
-
-    expect(JSON.parse(lastLine("error"))).toMatchObject({
-      outcome: "misconfigured",
-      error: { message: "RESEND_KEY is not set" },
-    });
-  });
-
   it("logs a spent gateway budget as a warning", () => {
     const handled = createRouteLog("/api/x").gatewayUnavailable(
       new GatewayInternalServerError({

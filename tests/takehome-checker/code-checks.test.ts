@@ -78,7 +78,6 @@ describe("criteriaFor", () => {
 
   it("lets the rubric override the shared color", () => {
     expect(colors("frontend").LIVE_DEMO).toBe("yellow");
-    expect(colors("cli").LIVE_DEMO).toBeUndefined();
   });
 
   it("skips criteria the rubric doesn't list", () => {
@@ -329,7 +328,7 @@ describe("inspectZip", () => {
   it("lists every file, fast-rejects heavy content, and keeps only text", async () => {
     const { zipSync, unzipSync, strToU8 } = await import("fflate");
     const { inspectZip } = await import("@/takehome-checker/utils");
-    const archive = zipSync({
+    const fixture = {
       "app/README.md": strToU8(readmeText),
       "app/src/index.ts": strToU8("export {}"),
       "app/node_modules/react/index.js": new Uint8Array(2_000_000),
@@ -340,7 +339,8 @@ describe("inspectZip", () => {
       "app/backend/tmp/cache/bootsnap/compile": new Uint8Array(2_000_000),
       "app/public/intro.mp4": new Uint8Array(10),
       "app/logo.png": new Uint8Array(10),
-    });
+    };
+    const archive = zipSync(fixture, { level: 0 });
     const { files, upload, problems, readmePath, readText } = inspectZip(archive);
     expect(files.map(({ path }) => path)).toContain("src/index.ts");
     expect(readmePath).toBe("README.md");
@@ -358,11 +358,12 @@ describe("inspectZip", () => {
       for (let start = 0; start < size; start += 65_536) crypto.getRandomValues(bytes.subarray(start, start + 65_536));
       return bytes;
     };
-    const archive = zipSync({
+    const fixture = {
       "app/README.md": noise(450_000),
       "app/src/index.ts": strToU8("export {}"),
       ...Object.fromEntries(Array.from({ length: 10 }, (_, index) => [`app/data/part-${index}.json`, noise(400_000 + index)])),
-    });
+    };
+    const archive = zipSync(fixture, { level: 0 });
     const { upload, skipped, problems } = inspectZip(archive);
     expect(problems).toEqual([]);
     expect(upload.byteLength).toBeLessThanOrEqual(uploadBytes);

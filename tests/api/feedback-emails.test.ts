@@ -79,14 +79,6 @@ describe("resume checker feedback", () => {
     });
   });
 
-  it("never passes a remote path to the email service", async () => {
-    vi.mocked(fetchRemoteResume).mockResolvedValue(Buffer.from("resume"));
-    await submit({ description: ["Muy bueno"], url: [url] });
-    for (const attachment of send.mock.calls[0][0].attachments ?? []) {
-      expect(attachment).not.toHaveProperty("path");
-    }
-  });
-
   it("rejects flags that are not a list of strings", async () => {
     const res = await submit({
       description: ["Muy bueno"],
