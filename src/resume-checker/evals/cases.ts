@@ -221,8 +221,7 @@ export const cases: EvalCase[] = [
         kind: "prompt-includes",
         text: "Do NOT mention ANYTHING regarding the template",
         verifies: "code",
-        why: "Silver-authored PDFs get the template instruction (fixed by contributor PR #63)",
-        liveSkip: "needs PR #63",
+        why: "Silver-authored PDFs get the template instruction",
       },
       {
         kind: "flag-absent",
@@ -485,6 +484,87 @@ export const cases: EvalCase[] = [
         pattern: /hotmail/i,
         verifies: "code",
         why: "Hotmail advice that mentions Gmail stays",
+      },
+    ],
+  },
+  {
+    id: "invented-typo",
+    complaint: "Typo reported on text the resume does not contain",
+    resume: base({
+      name: "Renzo Albaquirque",
+      experience: [
+        {
+          ...strongExperience[0],
+          bullets: [
+            "Built the CI/CD pipelines of NetWeave™, cutting release time by 45%.",
+            ...strongExperience[0].bullets,
+          ],
+        },
+        strongExperience[1],
+      ],
+    }),
+    todays: ["2026-12-11"],
+    mockReplies: [
+      {
+        ...cleanA,
+        yellow_flags: [
+          ...cleanA.yellow_flags,
+          "Hay un pequeño error tipográfico en 'NetWeave™™'.",
+          "Error de ortografía: 'Cl/CD' debería ser 'CI/CD'.",
+        ],
+      },
+    ],
+    assertions: [
+      {
+        kind: "flag-absent",
+        pattern: /NetWeave™\s*™/,
+        verifies: "code",
+        why: "the resume has a single ™",
+      },
+      {
+        kind: "flag-absent",
+        pattern: /Cl\/CD/,
+        verifies: "code",
+        why: "the resume says CI/CD",
+      },
+    ],
+  },
+  {
+    id: "real-typo-kept",
+    complaint: "Typo guard must keep a flag about a misspelling in the resume",
+    resume: base({
+      name: "Amparo Quiroval",
+      experience: [
+        {
+          ...strongExperience[0],
+          bullets: [
+            "Desinged the retry service for 2M monthly payments, removing duplicate charges.",
+            ...strongExperience[0].bullets,
+          ],
+        },
+        strongExperience[1],
+      ],
+    }),
+    todays: ["2026-12-11"],
+    mockReplies: [
+      {
+        ...cleanA,
+        red_flags: ["Error de ortografía: 'Desinged' debería ser 'Designed'."],
+      },
+    ],
+    assertions: [
+      {
+        kind: "flag-present",
+        pattern: /Desinged/,
+        verifies: "code",
+        why: "the resume really says Desinged",
+        liveSkip: MOCK_ONLY,
+      },
+      {
+        kind: "flag-present",
+        pattern: /Desinged/,
+        verifies: "model",
+        why: "the model reports the real misspelling, quoted",
       },
     ],
   },
