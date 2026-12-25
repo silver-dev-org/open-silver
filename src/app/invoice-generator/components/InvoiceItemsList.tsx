@@ -49,7 +49,7 @@ export function InvoiceItemsList({
       </CardHeader>
       <CardContent>
         <div className="space-y-2">
-          <div className="grid grid-cols-12 gap-4 font-semibold text-sm text-muted-foreground border-b pb-2">
+          <div className="grid grid-cols-12 gap-4 font-semibold text-sm text-muted-foreground border-b pb-2 max-sm:hidden">
             <div className="col-span-6">Item</div>
             <div className="col-span-2 text-right">Price</div>
             <div className="col-span-2 text-center">Status</div>
@@ -61,9 +61,9 @@ export function InvoiceItemsList({
             return (
               <div
                 key={item.id}
-                className="grid grid-cols-12 gap-4 items-center py-2 border-b"
+                className="grid grid-cols-12 gap-4 items-center py-2 border-b max-sm:gap-x-2 max-sm:gap-y-2"
               >
-                <div className="col-span-6">
+                <div className="col-span-6 max-sm:col-span-12 max-sm:break-words">
                   <span
                     className={
                       invoiceItem.isBonified
@@ -79,7 +79,7 @@ export function InvoiceItemsList({
                     </div>
                   )}
                 </div>
-                <div className="col-span-2 text-right">
+                <div className="col-span-2 text-right max-sm:col-span-6 max-sm:text-left">
                   <span
                     className={
                       invoiceItem.isBonified
@@ -93,7 +93,7 @@ export function InvoiceItemsList({
                     <div className="text-green-600 font-semibold">FREE</div>
                   )}
                 </div>
-                <div className="col-span-2 text-center">
+                <div className="col-span-2 text-center max-sm:col-span-6 max-sm:text-right">
                   {invoiceItem.isBonified ? (
                     <Badge
                       variant="secondary"
@@ -106,12 +106,13 @@ export function InvoiceItemsList({
                     <Badge variant="outline">Regular</Badge>
                   )}
                 </div>
-                <div className="col-span-2 flex justify-center gap-2 print:hidden">
+                <div className="col-span-2 flex justify-center gap-2 print:hidden max-sm:col-span-12 max-sm:justify-end">
                   <Button
                     size="sm"
                     variant={invoiceItem.isBonified ? "default" : "outline"}
                     onClick={() => toggleBonifiedAction(index)}
                     type="button"
+                    className="max-sm:size-11"
                   >
                     <Gift className="w-3 h-3" />
                   </Button>
@@ -122,6 +123,7 @@ export function InvoiceItemsList({
                       onClick={() => openBonifyDialogAction(index)}
                       title="Edit bonification reason"
                       type="button"
+                      className="max-sm:size-11"
                     >
                       <Edit3 className="w-3 h-3" />
                     </Button>
@@ -131,6 +133,7 @@ export function InvoiceItemsList({
                     variant="outline"
                     onClick={() => removeItemAction(index)}
                     type="button"
+                    className="max-sm:size-11"
                   >
                     <Trash2 className="w-3 h-3" />
                   </Button>

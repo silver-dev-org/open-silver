@@ -77,6 +77,7 @@ DevSolutions - Full Stack Engineer"
               type="button"
               onClick={parseInterviewsAction}
               disabled={!bulkText?.trim()}
+              className="max-sm:h-11"
             >
               Parse Interviews
             </Button>
@@ -93,8 +94,8 @@ DevSolutions - Full Stack Engineer"
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <div className="flex gap-4 items-end">
-                <div className="flex-1">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+                <div className="sm:flex-1">
                   <FormField
                     control={control}
                     name="bulkPrice"
@@ -107,6 +108,7 @@ DevSolutions - Full Stack Engineer"
                             type="number"
                             step="0.01"
                             placeholder="Enter price for all interviews"
+                            className="max-sm:h-11"
                           />
                         </FormControl>
                       </FormItem>
@@ -116,6 +118,7 @@ DevSolutions - Full Stack Engineer"
                 <Button
                   onClick={addParsedInterviewsAction}
                   disabled={!bulkPrice}
+                  className="max-sm:h-11"
                   type="button"
                 >
                   Add All to Invoice
@@ -124,6 +127,7 @@ DevSolutions - Full Stack Engineer"
                   type="button"
                   variant="outline"
                   onClick={clearParsedInterviewsAction}
+                  className="max-sm:h-11"
                 >
                   Clear
                 </Button>

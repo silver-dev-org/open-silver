@@ -389,10 +389,15 @@ export default function Component() {
                 type="button"
                 variant="outline"
                 onClick={() => setBonifyDialogOpen(false)}
+                className="max-sm:h-11"
               >
                 Cancel
               </Button>
-              <Button type="button" onClick={handleBonifySubmit}>
+              <Button
+                type="button"
+                onClick={handleBonifySubmit}
+                className="max-sm:h-11"
+              >
                 Mark as Free
               </Button>
             </div>
@@ -501,6 +506,7 @@ export default function Component() {
                       type="email"
                       autoComplete="email"
                       placeholder="you@example.com"
+                      className="max-sm:h-11"
                       {...field}
                       value={field.value ?? ""}
                     />
@@ -514,6 +520,7 @@ export default function Component() {
             />
             <Button
               size="lg"
+              className="max-sm:h-11"
               disabled={submitInvoiceMutation.isPending || !formState.isValid}
               type="submit"
             >
