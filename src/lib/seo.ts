@@ -13,7 +13,6 @@ export const INDEXABLE_ROUTES = [
   "/",
   "/behavioral-checker",
   "/fees-calculator",
-  "/invoice-generator",
   "/resume-checker",
   "/resume-checker/privacy",
   "/roast-me",
