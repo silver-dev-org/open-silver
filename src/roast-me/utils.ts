@@ -1,5 +1,5 @@
 import { clsx, type ClassValue } from "clsx";
-import { SIMILAR_PHRASES } from "./constants";
+import { RESPONSE_TIMEOUT_MS, SIMILAR_PHRASES } from "./constants";
 import { twMerge } from "tailwind-merge";
 
 export function cn(...inputs: ClassValue[]) {
@@ -77,4 +77,34 @@ export function createUtteranceTracker(triggerPhrases: readonly string[]) {
       return take("mispronunciation", find(SIMILAR_PHRASES));
     },
   };
+}
+
+export async function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+) {
+  const request = new AbortController();
+  const aborted = new Promise<never>((_, reject) => {
+    request.signal.addEventListener("abort", () =>
+      reject(request.signal.reason),
+    );
+  });
+  const forwardAbort = () => request.abort(init.signal?.reason);
+  if (init.signal?.aborted) forwardAbort();
+  init.signal?.addEventListener("abort", forwardAbort);
+  const timer = setTimeout(
+    () => request.abort(new Error("No response from the server")),
+    RESPONSE_TIMEOUT_MS,
+  );
+
+  try {
+    return await Promise.race([
+      fetch(input, { ...init, signal: request.signal }),
+      aborted,
+    ]);
+  } catch (error) {
+    throw error instanceof Event ? new Error("The request failed") : error;
+  } finally {
+    clearTimeout(timer);
+  }
 }

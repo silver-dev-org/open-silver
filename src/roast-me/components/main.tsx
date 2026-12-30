@@ -17,7 +17,7 @@ import {
   ShareRequest,
   ShareResponse,
 } from "../types";
-import { PreppingData } from "../utils";
+import { fetchWithTimeout, PreppingData } from "../utils";
 import { Camera } from "./camera";
 import { FeedbackDialog } from "./feedback-dialog";
 import { GtaOverlay } from "./gta-overlay";
@@ -52,6 +52,7 @@ export function RoastMe() {
   const { object, submit } = useObject({
     api: "/roast-me/api/analyze",
     schema: setupAnalysisSchema,
+    fetch: fetchWithTimeout,
     onError: (error) => {
       console.error("Analysis error:", error);
       posthog.capture("roast_me_analysis_error", {
@@ -169,7 +170,7 @@ export function RoastMe() {
     });
 
     try {
-      const response = await fetch("/roast-me/api/share", {
+      const response = await fetchWithTimeout("/roast-me/api/share", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
