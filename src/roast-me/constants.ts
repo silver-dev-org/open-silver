@@ -408,3 +408,8 @@ export const REALTIME_TRANSCRIPTION_OPTIONS = {
   openai: { language: "en" },
 } as const;
 export const MAX_SNAPSHOT_LENGTH = 4_000_000;
+export const BOT_CHECKED_PATHS = [
+  "/roast-me/api/realtime-token",
+  "/roast-me/api/analyze",
+  "/roast-me/api/share",
+];

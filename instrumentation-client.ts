@@ -1,5 +1,11 @@
 import { dropScannerExceptions } from "@/lib/analytics/drop-scanner-exceptions";
+import { BOT_CHECKED_PATHS } from "@/roast-me/constants";
+import { initBotId } from "botid/client/core";
 import posthog from "posthog-js";
+
+initBotId({
+  protect: BOT_CHECKED_PATHS.map((path) => ({ path, method: "POST" })),
+});
 
 posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
   api_host: "/ingest",
