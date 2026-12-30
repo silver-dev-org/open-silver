@@ -5,6 +5,7 @@ import { convertArrayToReadableStream, MockLanguageModelV4 } from "ai/test";
 import type { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("botid/server", () => ({ checkBotId: async () => ({ isBot: false }) }));
 vi.mock("@/lib/posthog-server", () => ({
   getPostHogClient: () => ({ capture: vi.fn() }),
 }));

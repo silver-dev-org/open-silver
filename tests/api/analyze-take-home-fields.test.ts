@@ -41,7 +41,10 @@ async function call(fields: Record<string, string[]>, cookie?: string) {
   form.fields = fields;
   const res = response();
   const cookies = cookie ? { [installationsCookieName]: cookie } : {};
-  await handler({ cookies } as unknown as NextApiRequest, res);
+  await handler(
+    { method: "POST", cookies } as unknown as NextApiRequest,
+    res,
+  );
   return res;
 }
 

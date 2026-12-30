@@ -214,3 +214,5 @@ If any of these fails or you're unsure, reject it. Reject duplicates of a claim 
 
 export const takeHomeRepoPattern =
   /\b(take ?home|challenge|assessment|assignment|coding test|technical test|tech test|code test|interview|exercise|prueba tecnica|desafio|ejercicio)\b/;
+export const maxReadEntryBytes = 500_000;
+export const maxUnpackedBytes = 100_000_000;

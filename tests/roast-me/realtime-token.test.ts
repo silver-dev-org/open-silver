@@ -6,6 +6,8 @@ import {
 import { gateway, GatewayRateLimitError } from "@ai-sdk/gateway";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("botid/server", () => ({ checkBotId: async () => ({ isBot: false }) }));
+
 const getToken = vi.spyOn(gateway.experimental_transcription, "getToken");
 
 describe("/roast-me/api/realtime-token", () => {

@@ -4,9 +4,12 @@ import type { ShareResponse, RoastMetadata } from "@/roast-me/types";
 import { shareRequestSchema } from "@/roast-me/schemas";
 import { getPostHogClient } from "@/lib/posthog-server";
 import { createRouteLog } from "@/lib/route-log";
+import { refuseBot } from "@/lib/bot-check";
 
 export async function POST(req: NextRequest) {
   const log = createRouteLog("/roast-me/api/share");
+  const refusal = await refuseBot(log);
+  if (refusal) return refusal;
   const parsed = shareRequestSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     log.warn("invalid_request");

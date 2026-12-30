@@ -4,6 +4,8 @@ import {
 } from "@/behavioral-checker/client-assistance/core/domain/Action";
 import { Question } from "@/behavioral-checker/data/questions";
 import {
+  APIErrorCode,
+  APIResponseError,
   Client,
   isFullDatabase,
   PageObjectResponse,
@@ -233,7 +235,7 @@ export const updateFeedbackInNotion = async (
   pageId: string,
   feedbackScore: string,
   feedbackText?: string
-): Promise<void> => {
+): Promise<boolean> => {
   try {
     await notion.pages.update({
       page_id: pageId,
@@ -244,7 +246,14 @@ export const updateFeedbackInNotion = async (
     });
 
     console.log("Registro actualizado:", pageId);
+    return true;
   } catch (error: any) {
+    if (
+      APIResponseError.isAPIResponseError(error) &&
+      error.code === APIErrorCode.ObjectNotFound
+    ) {
+      return false;
+    }
     console.error("Error actualizando registro:", error.message);
     throw new NotionOperationError(
       "Failed to update feedback in Notion",

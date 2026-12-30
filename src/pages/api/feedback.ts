@@ -4,6 +4,8 @@ import formidable from "formidable";
 import type { NextApiRequest, NextApiResponse } from "next";
 import fs from "node:fs";
 import { createRouteLog } from "@/lib/route-log";
+import { MAX_UPLOAD_BYTES } from "@/lib/constants";
+import { formErrorStatus } from "@/lib/utils";
 import { feedbackFieldsSchema } from "@/resume-checker/schemas";
 import { fetchRemoteResume } from "@/resume-checker/fetch-resume";
 
@@ -26,7 +28,7 @@ export default async function handler(
       return;
     }
 
-    const form = formidable({});
+    const form = formidable({ maxFileSize: MAX_UPLOAD_BYTES });
     const [fields, files] = await form.parse(req);
 
     const parsed = feedbackFieldsSchema.safeParse({
@@ -79,6 +81,12 @@ export default async function handler(
     log.info("sent");
     res.status(200).send({ success: true });
   } catch (err) {
+    const formStatus = formErrorStatus(err);
+    if (formStatus) {
+      log.info("invalid_upload", { status: formStatus });
+      res.status(formStatus).send({ message: "Revisá los datos del formulario" });
+      return;
+    }
     log.unexpected(err);
     res.status(500).send({
       message: "Tuvimos un error inesperado al enviar tu mail, probá una vez más",

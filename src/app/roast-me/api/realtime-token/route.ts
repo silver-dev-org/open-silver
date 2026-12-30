@@ -2,12 +2,15 @@ import {
   REALTIME_TOKEN_TTL_SECONDS,
   REALTIME_TRANSCRIPTION_MODEL,
 } from "@/roast-me/constants";
+import { refuseBot } from "@/lib/bot-check";
 import { createRouteLog } from "@/lib/route-log";
 import { gateway } from "@ai-sdk/gateway";
 import { NextResponse } from "next/server";
 
 export async function POST() {
   const log = createRouteLog("/roast-me/api/realtime-token");
+  const refusal = await refuseBot(log);
+  if (refusal) return refusal;
 
   try {
     const { token } = await gateway.experimental_transcription.getToken({

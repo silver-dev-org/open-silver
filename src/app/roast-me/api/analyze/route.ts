@@ -4,11 +4,14 @@ import { createTextStreamResponse, Output, streamText, toTextStream } from "ai";
 import { NextRequest, NextResponse } from "next/server";
 import { getPostHogClient } from "@/lib/posthog-server";
 import { createRouteLog } from "@/lib/route-log";
+import { refuseBot } from "@/lib/bot-check";
 
 export const maxDuration = 30;
 
 export async function POST(req: NextRequest) {
   const log = createRouteLog("/roast-me/api/analyze");
+  const refusal = await refuseBot(log);
+  if (refusal) return refusal;
   const parsed = analyzeRequestSchema.safeParse(
     await req.json().catch(() => null),
   );

@@ -95,3 +95,10 @@ export async function mapWithLimit<T, R>(
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
   return results;
 }
+
+export function formErrorStatus(error: unknown) {
+  const status = (error as { httpCode?: unknown } | null)?.httpCode;
+  return typeof status === "number" && status >= 400 && status < 500
+    ? status
+    : undefined;
+}

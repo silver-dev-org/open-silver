@@ -1,7 +1,14 @@
-import { Result } from "@/behavioral-checker/client-assistance/core/domain/Action";
+import { RESULTS } from "@/behavioral-checker/constants";
+import { questions } from "@/behavioral-checker/data/questions";
 import { getLastFeedback } from "@/behavioral-checker/notion/database";
 import { NextApiRequest, NextApiResponse } from "next";
 import { createRouteLog } from "@/lib/route-log";
+import { z } from "zod";
+
+const exampleRequestSchema = z.object({
+  id: z.enum(questions.map((question) => question.id)),
+  result: z.enum(RESULTS),
+});
 
 export default async function handler(
   req: NextApiRequest,
@@ -14,14 +21,15 @@ export default async function handler(
   }
 
   try {
-    const { id, result } = req.body;
+    const parsed = exampleRequestSchema.safeParse(req.body);
 
-    if (!id || !result) {
+    if (!parsed.success) {
       log.info("bad_request");
       return res.status(400).json({ error: "Faltan parámetros requeridos" });
     }
 
-    const feedback = await getLastFeedback(id, result as Result);
+    const { id, result } = parsed.data;
+    const feedback = await getLastFeedback(id, result);
 
     if (!feedback) {
       log.info("not_found");
