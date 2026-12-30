@@ -413,3 +413,5 @@ export const BOT_CHECKED_PATHS = [
   "/roast-me/api/analyze",
   "/roast-me/api/share",
 ];
+export const MAX_LIST_ENTRIES = 50;
+export const MAX_LIST_ENTRY_LENGTH = 2_000;
