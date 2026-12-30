@@ -1,6 +1,7 @@
+import { RESULTS } from "@/behavioral-checker/constants";
 import { Question } from "@/behavioral-checker/data/questions";
 
-export type Result = "Strong no" | "No" | "Yes" | "Strong yes";
+export type Result = (typeof RESULTS)[number];
 
 export type AssistanceResponse = {
   redFlags: string[];
