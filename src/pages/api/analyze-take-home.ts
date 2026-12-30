@@ -7,6 +7,8 @@ import {
   repoFileLimit,
   repoTextFilePattern,
   textFileBytes,
+  maxReadEntryBytes,
+  maxUnpackedBytes,
 } from "@/takehome-checker/constants";
 import { analyzeTakeHome } from "@/takehome-checker";
 import {
@@ -25,8 +27,9 @@ import {
   installationsCookieName,
   verifiedInstallations,
 } from "@/lib/github-installations";
-import { createRouteLog, describeError } from "@/lib/route-log";
-import { first, mapWithLimit } from "@/lib/utils";
+import { createRouteLog, describeError, type RouteLog } from "@/lib/route-log";
+import { MAX_UPLOAD_BYTES } from "@/lib/constants";
+import { first, formErrorStatus, mapWithLimit } from "@/lib/utils";
 import AdmZip from "adm-zip";
 import formidable from "formidable";
 import { NextApiRequest, NextApiResponse } from "next";
@@ -52,9 +55,14 @@ export default async function handler(
   let isPrivate: boolean | undefined;
   log.set({ source: undefined, fileCount: undefined, isPrivate });
 
+  if (req.method !== "POST") {
+    log.info("method_not_allowed");
+    return res.status(405).send("Method not allowed");
+  }
+
   try {
     log.phase("parse");
-    const form = formidable();
+    const form = formidable({ maxFileSize: MAX_UPLOAD_BYTES });
     const [fields, files] = await form.parse(req);
 
     const installationId = first(fields.installationId);
@@ -130,10 +138,25 @@ export default async function handler(
     } else if (file) {
       log.set({ source: "upload" });
       log.phase("unzip");
-      const entries = new AdmZip(files.file?.at(0)?.filepath)
-        .getEntries()
-        .filter((entry) => !entry.isDirectory);
       const manifest = parseManifest(fields.manifest?.[0]);
+      if (manifest === null) {
+        log.info("invalid_manifest");
+        return res.status(400).send("The file list is not valid.");
+      }
+      const entries = readZipEntries(files.file?.at(0)?.filepath);
+      if (!entries) return refuseZip(res, log);
+      const readable = entries.filter(
+        (entry) =>
+          entry.header.size < maxReadEntryBytes && !entry.header.encrypted,
+      );
+      const unpackedBytes = readable.reduce(
+        (total, entry) => total + entry.header.size,
+        0,
+      );
+      if (unpackedBytes > maxUnpackedBytes) {
+        log.info("too_large", { unpackedBytes });
+        return res.status(413).send("The zip file is too large.");
+      }
       const allFiles =
         manifest ??
         entries.map((entry) => ({
@@ -150,15 +173,10 @@ export default async function handler(
       encrypted = entries
         .filter((entry) => entry.header.encrypted)
         .map(({ entryName }) => relative(entryName));
+      const contents = readContents(readable);
+      if (!contents) return refuseZip(res, log);
       texts = new Map(
-        entries
-          .filter(
-            (entry) => entry.header.size < 500_000 && !entry.header.encrypted,
-          )
-          .map((entry) => [
-            relative(entry.entryName),
-            entry.getData().toString("utf-8"),
-          ]),
+        contents.map(([name, content]) => [relative(name), content]),
       );
       submissionFiles = allFiles.map(({ path, size }) => ({
         path: relative(path),
@@ -222,6 +240,11 @@ export default async function handler(
     });
     res.status(200).json(data);
   } catch (e) {
+    const formStatus = formErrorStatus(e);
+    if (formStatus) {
+      log.info("invalid_upload", { status: formStatus });
+      return res.status(formStatus).send("The upload could not be read.");
+    }
     if (deadline?.aborted) {
       log.warn("timeout", { error: describeError(e) });
       return res.status(504).send(failureMessage);
@@ -252,7 +275,12 @@ async function findInstallation(
 
 function parseManifest(value?: string) {
   if (!value) return undefined;
-  const manifest = JSON.parse(value) as unknown;
+  let manifest: unknown;
+  try {
+    manifest = JSON.parse(value);
+  } catch {
+    return null;
+  }
   if (!Array.isArray(manifest)) return undefined;
   return manifest
     .filter(
@@ -260,6 +288,32 @@ function parseManifest(value?: string) {
         typeof file?.path === "string" && typeof file?.size === "number",
     )
     .slice(0, 50_000);
+}
+
+function readZipEntries(filepath?: string) {
+  try {
+    return new AdmZip(filepath)
+      .getEntries()
+      .filter((entry) => !entry.isDirectory);
+  } catch {
+    return undefined;
+  }
+}
+
+function readContents(entries: AdmZip.IZipEntry[]) {
+  try {
+    return entries.map(
+      (entry) =>
+        [entry.entryName, entry.getData().toString("utf-8")] as const,
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+function refuseZip(res: NextApiResponse, log: RouteLog) {
+  log.info("invalid_zip");
+  return res.status(400).send("The file is not a readable zip.");
 }
 
 function isProcessableFile(fileName: string) {

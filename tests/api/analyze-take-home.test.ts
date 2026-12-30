@@ -42,7 +42,10 @@ function response() {
 
 async function call() {
   const res = response();
-  await handler({ cookies: {} } as unknown as NextApiRequest, res);
+  await handler(
+    { method: "POST", cookies: {} } as unknown as NextApiRequest,
+    res,
+  );
   return res as unknown as { status: number; body: unknown };
 }
 
