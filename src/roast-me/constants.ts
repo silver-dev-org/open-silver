@@ -407,6 +407,7 @@ export const TRANSCRIPT_CLEAR_DELAY_MS = 2000;
 export const REALTIME_TRANSCRIPTION_OPTIONS = {
   openai: { language: "en" },
 } as const;
+export const RESPONSE_TIMEOUT_MS = 20_000;
 export const MAX_SNAPSHOT_LENGTH = 4_000_000;
 export const BOT_CHECKED_PATHS = [
   "/roast-me/api/realtime-token",

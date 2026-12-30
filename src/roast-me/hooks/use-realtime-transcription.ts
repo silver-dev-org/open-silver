@@ -9,7 +9,11 @@ import {
   TRANSCRIPT_CLEAR_DELAY_MS,
   UTTERANCE_SILENCE_MS,
 } from "../constants";
-import { createUtteranceTracker, type VoiceMatch } from "../utils";
+import {
+  createUtteranceTracker,
+  fetchWithTimeout,
+  type VoiceMatch,
+} from "../utils";
 
 export type TranscriptionStatus = "idle" | "connecting" | "listening" | "error";
 
@@ -145,10 +149,13 @@ export function useRealtimeTranscription({
     try {
       setStatus("connecting");
 
-      const tokenResponse = await fetch("/roast-me/api/realtime-token", {
-        method: "POST",
-        signal,
-      });
+      const tokenResponse = await fetchWithTimeout(
+        "/roast-me/api/realtime-token",
+        {
+          method: "POST",
+          signal,
+        },
+      );
       if (!tokenResponse.ok) {
         throw new Error(
           `Failed to get realtime token: ${await tokenResponse.text()}`,
