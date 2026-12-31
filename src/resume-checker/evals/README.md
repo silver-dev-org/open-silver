@@ -29,9 +29,7 @@ The live run writes `results/live.*`. Each case is graded once per `today`; `sta
 
 Each assertion is tagged:
 
-- `code`: checks what our code does with the model output (date guard, page guard, Gmail filter, prompt contents). The mock run proves these.
+- `code`: checks what our code does with the model output (date guard, page guard, typo guard, Gmail filter, prompt contents). The mock run proves these.
 - `model`: checks the model's judgement (template, LaTeX, spelling, stability, bad-resume coverage). The mock replays the failures users reported, so these fail in `results/mock.*` on purpose. Only a `--live` run says whether the model gets them right.
-
-The `silver-template-footer` prompt check fails until the `isSilver ?? ...` line in `prompts/grade.ts` is fixed. Contributor PR #63 fixes it, so it is not changed here. In `--live` it shows as `n/a (needs PR #63)`.
 
 Checks tagged `mock only` expect flags that only the replayed replies contain. They run in mock mode and show as `n/a (mock only)` in `--live`, where they do not count toward the result.

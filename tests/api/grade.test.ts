@@ -63,8 +63,18 @@ async function call(req: NextApiRequest) {
   return res as unknown as { status: number; body: unknown };
 }
 
-async function gradeWithModelText(text: string) {
+function resumeWithText(text: string) {
+  vi.mocked(pdf).mockImplementationOnce(async (_buffer, options) => {
+    await options?.pagerender?.({
+      getTextContent: async () => ({ items: [] }),
+    });
+    return { numpages: 1, text } as never;
+  });
+}
+
+async function gradeWithModelText(text: string, readText?: () => void) {
   vi.mocked(pdf).mockResolvedValueOnce({ text: "cv" } as never);
+  readText?.();
   const { generateText: realGenerateText } =
     await vi.importActual<typeof import("ai")>("ai");
   const model = new MockLanguageModelV4({
@@ -124,6 +134,42 @@ describe("/api/grade", () => {
     expect(prompt[0].role).toBe("system");
     expect(JSON.stringify(prompt.at(-1))).toContain("application/pdf");
     expect(responseFormat).toMatchObject({ type: "json" });
+  });
+
+  const typoReply = JSON.stringify({
+    grade: "A",
+    red_flags: ["Error tipográfico en 'NetWeave™™'."],
+    yellow_flags: ["Typo: 'Desinged'."],
+  });
+
+  it("drops a typo flag that quotes text the resume does not have", async () => {
+    const { res } = await gradeWithModelText(typoReply, () =>
+      resumeWithText("Desinged NetWeave™ APIs."),
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      grade: "A",
+      red_flags: [],
+      yellow_flags: ["Typo: 'Desinged'."],
+    });
+  });
+
+  it("keeps the typo flags when the resume text cannot be read", async () => {
+    const { res } = await gradeWithModelText(typoReply, () =>
+      vi.mocked(pdf).mockRejectedValueOnce(new Error("Invalid PDF structure")),
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(JSON.parse(typoReply));
+  });
+
+  it("does not read the resume text without a quoted typo flag", async () => {
+    await gradeWithModelText(
+      '{"grade":"A","red_flags":[],"yellow_flags":["flag"]}',
+    );
+
+    expect(pdf).toHaveBeenCalledTimes(1);
   });
 
   it("answers 500 when a real AI SDK call returns a grade off the schema", async () => {
@@ -375,9 +421,7 @@ describe("/api/grade", () => {
 
   it("answers 503 when the AI gateway rate limits us", async () => {
     vi.mocked(pdf).mockResolvedValueOnce({ text: "cv" } as never);
-    vi.mocked(generateText).mockRejectedValueOnce(
-      new GatewayRateLimitError(),
-    );
+    vi.mocked(generateText).mockRejectedValueOnce(new GatewayRateLimitError());
 
     const res = await call(
       request({ method: "POST", headers: MULTIPART, body: "pdf-bytes" }),
@@ -401,16 +445,14 @@ describe("/api/grade", () => {
     expect(res.status).toBe(504);
     expect(res.body).toEqual({ error: "GradingTimeout" });
     expect(console.error).not.toHaveBeenCalled();
-    expect(JSON.parse(vi.mocked(console.warn).mock.calls[0][0])).toMatchObject(
-      {
-        outcome: "timeout",
-        phase: "model",
-        error: { name: "TimeoutError" },
-      },
+    expect(JSON.parse(vi.mocked(console.warn).mock.calls[0][0])).toMatchObject({
+      outcome: "timeout",
+      phase: "model",
+      error: { name: "TimeoutError" },
+    });
+    expect(vi.mocked(generateText).mock.calls[0][0].abortSignal?.aborted).toBe(
+      true,
     );
-    expect(
-      vi.mocked(generateText).mock.calls[0][0].abortSignal?.aborted,
-    ).toBe(true);
   });
 
   it("answers 500 to a thrown non-Error", async () => {

@@ -11,6 +11,18 @@ const FUTURE_CLAIM =
 const MULTI_PAGE_CLAIM =
   /(m[aá]s de una|dos|2) p[aá]ginas?|more than one page|two pages|2 pages|exceed(s|e)? (one|a single) page/i;
 
+const TYPO_CLAIM =
+  /ortogr|(error(es)?|errata) (\S+ )?tipogr[aá]fic|typographic(al)? (error|mistake)|\btypos?\b|misspel|spelling|tipeo|errores?( menores)? (de|en) (el )?ingl[eé]s/i;
+
+const QUOTED_TEXT = [
+  /(?<![\p{L}\p{N}])'((?:[^'\n]|(?<=[\p{L}\p{N}])'(?=[\p{L}\p{N}]))+)'(?![\p{L}\p{N}])/gu,
+  /"([^"\n]+)"/g,
+  /`([^`\n]+)`/g,
+];
+
+const CORRECTION_CUE =
+  /(deber[ií]an? (ser|decir|escribirse)|should (be|read)|se escribe|->|→):?\s*$/i;
+
 const MONTHS: Record<string, number> = {
   jan: 0,
   ene: 0,
@@ -69,6 +81,48 @@ export function isFalseFutureDateFlag(flag: string, today: Date) {
 
 export function isFalseMultiPageFlag(flag: string, numPages?: number) {
   return numPages === 1 && MULTI_PAGE_CLAIM.test(flag);
+}
+
+function straightenQuotes(text: string) {
+  return text.replace(/[‘’]/g, "'").replace(/[“”«»]/g, '"');
+}
+
+function comparable(text: string) {
+  return straightenQuotes(text.normalize("NFKC")).replace(/[\s\u00ad]/g, "");
+}
+
+function reportedQuotes(flag: string) {
+  const text = straightenQuotes(flag);
+  return QUOTED_TEXT.flatMap((pattern) => [...text.matchAll(pattern)])
+    .filter((match) => !CORRECTION_CUE.test(text.slice(0, match.index)))
+    .map((match) => comparable(match[1]).replace(/^\.+|[.,;:]+$/g, ""))
+    .filter(Boolean);
+}
+
+export function isQuotedTypoFlag(flag: string) {
+  return TYPO_CLAIM.test(flag) && reportedQuotes(flag).length > 0;
+}
+
+export function isInventedTypoFlag(flag: string, resumeText: string) {
+  const resume = comparable(resumeText);
+  return (
+    resume !== "" &&
+    isQuotedTypoFlag(flag) &&
+    !reportedQuotes(flag).some((quote) => resume.includes(quote))
+  );
+}
+
+export function dropInventedTypoFlags(
+  data: ResponseData,
+  resumeText: string,
+): ResponseData {
+  return {
+    ...data,
+    red_flags: data.red_flags.filter((f) => !isInventedTypoFlag(f, resumeText)),
+    yellow_flags: data.yellow_flags.filter(
+      (f) => !isInventedTypoFlag(f, resumeText),
+    ),
+  };
 }
 
 function isFalseFlag(flag: string, facts: GradingFacts) {
