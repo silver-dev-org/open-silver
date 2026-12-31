@@ -147,10 +147,10 @@ export default async function handler(
       if (!entries) return refuseZip(res, log);
       const readable = entries.filter(
         (entry) =>
-          entry.header.size < maxReadEntryBytes && !entry.header.encrypted,
+          unpackedSize(entry) < maxReadEntryBytes && !entry.header.encrypted,
       );
       const unpackedBytes = readable.reduce(
-        (total, entry) => total + entry.header.size,
+        (total, entry) => total + unpackedSize(entry),
         0,
       );
       if (unpackedBytes > maxUnpackedBytes) {
@@ -298,6 +298,10 @@ function readZipEntries(filepath?: string) {
   } catch {
     return undefined;
   }
+}
+
+function unpackedSize({ header }: AdmZip.IZipEntry) {
+  return Math.max(header.size, header.compressedSize);
 }
 
 function readContents(entries: AdmZip.IZipEntry[]) {
